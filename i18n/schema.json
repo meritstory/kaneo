@@ -14878,6 +14878,18 @@
 						"noTasksInSection": {
 							"type": "string"
 						},
+						"archiveSearch": {
+							"type": "string"
+						},
+						"plannedSearch": {
+							"type": "string"
+						},
+						"loadError": {
+							"type": "string"
+						},
+						"pagination": {
+							"type": "string"
+						},
 						"filters": {
 							"type": "object",
 							"additionalProperties": false,
@@ -14904,6 +14916,10 @@
 						"addTask",
 						"sections",
 						"noTasksInSection",
+						"archiveSearch",
+						"plannedSearch",
+						"loadError",
+						"pagination",
 						"filters"
 					]
 				},
@@ -16123,6 +16139,18 @@
 						"layout": {
 							"type": "string"
 						},
+						"show": {
+							"type": "string"
+						},
+						"tasks": {
+							"type": "string"
+						},
+						"epics": {
+							"type": "string"
+						},
+						"everything": {
+							"type": "string"
+						},
 						"includeSubtasks": {
 							"type": "string"
 						},
@@ -16138,6 +16166,10 @@
 						"checklistProgress",
 						"projectBackground",
 						"layout",
+						"show",
+						"tasks",
+						"epics",
+						"everything",
 						"includeSubtasks",
 						"useProjectDefault"
 					]

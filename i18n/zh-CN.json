@@ -3638,6 +3638,10 @@
 				"archived": "已归档"
 			},
 			"noTasksInSection": "无 {{section}} 任务",
+			"archiveSearch": "搜索已归档的任务",
+			"plannedSearch": "搜索计划中的任务",
+			"loadError": "无法加载任务",
+			"pagination": "第 {{current}} 页，共 {{total}} 页",
 			"filters": {
 				"dueThisWeek": "本周到期",
 				"dueNextWeek": "下周到期",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "清单进度",
 			"projectBackground": "项目背景",
 			"layout": "布局",
+			"show": "显示",
+			"tasks": "仅任务",
+			"epics": "仅史诗",
+			"everything": "全部",
 			"includeSubtasks": "包含子任务",
 			"useProjectDefault": "使用项目默认设置"
 		},

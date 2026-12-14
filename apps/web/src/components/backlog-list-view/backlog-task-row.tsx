@@ -34,10 +34,12 @@ import { EASE_OUT_CSS } from "@/lib/motion";
 
 type BacklogTaskRowProps = {
   task: Task;
+  disableDragDrop?: boolean;
 };
 
 const BacklogTaskRow = memo(function BacklogTaskRow({
   task,
+  disableDragDrop = false,
 }: BacklogTaskRowProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -50,6 +52,7 @@ const BacklogTaskRow = memo(function BacklogTaskRow({
     isDragging,
   } = useSortable({
     id: task.id,
+    disabled: disableDragDrop,
     transition: { duration: 200, easing: EASE_OUT_CSS },
   });
 
@@ -153,7 +156,7 @@ const BacklogTaskRow = memo(function BacklogTaskRow({
     <div
       ref={setNodeRef}
       style={style}
-      data-kaneo-sortable
+      data-kaneo-sortable={disableDragDrop ? undefined : true}
       className={cn(
         "border-b border-border/50 transition-colors duration-150",
         isDragging && "opacity-50",
@@ -173,7 +176,9 @@ const BacklogTaskRow = memo(function BacklogTaskRow({
             )}
             data-task-id={task.id}
             data-shortcut-surface
-            {...attributes}
+            {...(disableDragDrop
+              ? { role: "button", tabIndex: 0 }
+              : attributes)}
             {...listeners}
             {...hoverPrefetch}
             onKeyDown={handleKeyDown}

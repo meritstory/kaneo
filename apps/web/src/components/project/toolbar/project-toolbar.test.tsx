@@ -19,6 +19,17 @@ vi.mock("@/components/project/task-filters/use-filter-shortcuts", () => ({
 vi.mock("./project-search", () => ({ ProjectSearch: () => null }));
 afterEach(cleanup);
 
+it("replaces the subtask switch with a labelled hierarchy choice", () => {
+  const setHierarchyMode = vi.fn();
+  const view = { subjects: [], filters: { hierarchyEnabled: true, hierarchyMode: "tasks", setHierarchyMode } } as unknown as ProjectTaskView;
+  render(<ProjectToolbar view={view} display={null} />);
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "tasks:display.show" })).toBeVisible();
+  expect(screen.getByRole("radio", { name: "tasks:display.tasks" })).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "tasks:display.epics" }));
+  expect(setHierarchyMode).toHaveBeenCalledWith("epics");
+});
+
 it("clears the subtask override and disables reset when following the project default", () => {
   const setIncludeSubtasks = vi.fn();
   const view = {

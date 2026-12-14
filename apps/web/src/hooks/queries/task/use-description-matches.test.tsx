@@ -139,7 +139,7 @@ describe("deferred description search", () => {
   it("keeps search caches separate when labels are updated optimistically", () => {
     client.setQueryData(["tasks", "project"], project);
     client.setQueryData(
-      ["tasks", "project", "description-matches", "needle"],
+      ["tasks", "project", "description-matches", "board", "needle"],
       ["deferred"],
     );
     addLabelToTaskInTasksCache(client, "deferred", {
@@ -152,6 +152,7 @@ describe("deferred description search", () => {
         "tasks",
         "project",
         "description-matches",
+        "board",
         "needle",
       ]),
     ).toEqual(["deferred"]);

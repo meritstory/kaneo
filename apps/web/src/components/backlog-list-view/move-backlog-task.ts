@@ -11,40 +11,22 @@ export function moveBacklogTask(
   overId: string,
 ) {
   if (activeId === overId) return null;
-  const sections = [
-    { status: "planned", tasks: project.plannedTasks },
-    { status: "archived", tasks: project.archivedTasks },
-  ];
-  const source = sections.find(({ tasks }) =>
-    tasks.some((task) => task.id === activeId),
-  );
-  const destination = sections.find(
-    ({ status, tasks }) =>
-      status === overId || tasks.some((task) => task.id === overId),
-  );
-  if (!source || !destination) return null;
-
-  const sourceIndex = source.tasks.findIndex((task) => task.id === activeId);
-  const oldPositions = new Map(
-    destination.tasks.map(({ id, position }) => [id, position]),
-  );
-  const ordered = destination.tasks
-    .filter((task) => task.id !== activeId)
-    .map(({ id, position }) => ({ id, position }));
+  const planned = project.plannedTasks;
+  const sourceIndex = planned.findIndex((task) => task.id === activeId);
   const targetIndex =
-    source === destination && overId !== destination.status
-      ? ordered.findIndex((task) => task.id === overId)
-      : ordered.length;
-  const index =
-    source === destination &&
-    overId !== destination.status &&
-    sourceIndex <= targetIndex
-      ? targetIndex + 1
-      : targetIndex;
-  ordered.splice(index, 0, {
-    id: activeId,
-    position: source.tasks[sourceIndex].position,
-  });
+    overId === "planned"
+      ? planned.length - 1
+      : planned.findIndex((task) => task.id === overId);
+  if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex)
+    return null;
+
+  const oldPositions = new Map(
+    planned.map(({ id, position }) => [id, position]),
+  );
+  const ordered = planned.map(({ id, position }) => ({ id, position }));
+  const [moving] = ordered.splice(sourceIndex, 1);
+  const index = targetIndex;
+  ordered.splice(index, 0, moving);
   placeMovedTask(ordered, index);
   // Imported boards can have missing, tied, or already exhausted positions.
   // Normalize the destination if its intended order cannot be expressed as is.
@@ -63,23 +45,17 @@ export function moveBacklogTask(
   }
 
   const tasks = ordered.flatMap(({ id, position }) => {
-    if (id === activeId && source !== destination)
-      return [{ id, position: position ?? 0, status: destination.status }];
     return position === oldPositions.get(id)
       ? []
       : [{ id, position: position ?? 0 }];
   });
   if (!tasks.length) return null;
 
-  const expectedTasks = sections
-    .filter((section) => section === source || section === destination)
-    .flatMap(({ tasks }) =>
-      tasks.map(({ id, position, status }) => ({
-        id,
-        position: position ?? null,
-        status,
-      })),
-    );
+  const expectedTasks = planned.map(({ id, position, status }) => ({
+    id,
+    position: position ?? null,
+    status,
+  }));
 
   return { tasks, expectedTasks, project: applyBoardReorder(project, tasks) };
 }

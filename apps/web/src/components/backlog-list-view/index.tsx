@@ -2,7 +2,6 @@ import {
   closestCorners,
   DndContext,
   type DragEndEvent,
-  type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
   MouseSensor,
@@ -12,8 +11,8 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { snapCenterToCursor } from "@dnd-kit/modifiers";
-import { Archive, Clock, Flag } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Clock, Flag } from "lucide-react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { priorityColorsTaskCard } from "@/constants/priority-colors";
@@ -30,15 +29,22 @@ import type { ProjectWithTasks } from "@/types/project";
 import BacklogBulkToolbar from "../bulk-selection/backlog-bulk-toolbar";
 import CreateTaskModal from "../shared/modals/create-task-modal";
 import BacklogSection from "./backlog-section";
+import BacklogTaskRow from "./backlog-task-row";
+import type { BacklogSectionId } from "./backlog-search";
+import { taskScopeKey } from "@/hooks/queries/task/tasks-query-options";
 import { moveBacklogTask } from "./move-backlog-task";
 
 type BacklogListViewProps = {
-  project?: ProjectWithTasks;
+  project: ProjectWithTasks;
+  section?: BacklogSectionId;
+  hasFilters?: boolean;
   disableDragDrop?: boolean;
 };
 
 function BacklogListView({
   project,
+  section = "planned",
+  hasFilters = false,
   disableDragDrop = false,
 }: BacklogListViewProps) {
   const { t } = useTranslation();
@@ -48,44 +54,30 @@ function BacklogListView({
   const setAvailableTasks = useBacklogBulkSelectionStore(
     (state) => state.setAvailableTasks,
   );
-  const clearFocus = useBacklogBulkSelectionStore((state) => state.clearFocus);
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
-  const [overColumnId, setOverColumnId] = useState<string | null>(null);
-  const { isExpanded, toggleSection, toggleAllSections } = useCollapsedSections(
-    project?.id,
+  const [overPlanned, setOverPlanned] = useState(false);
+  const { isExpanded, toggleSection } = useCollapsedSections(
+    project.id,
     "backlog",
   );
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const [activeColumn, setActiveColumn] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (project) {
-      const visibleTaskIds: string[] = [];
-      if (isExpanded("planned")) {
-        visibleTaskIds.push(
-          ...(project.plannedTasks || []).map((task) => task.id),
-        );
-      }
-      if (isExpanded("archived")) {
-        visibleTaskIds.push(
-          ...(project.archivedTasks || []).map((task) => task.id),
-        );
-      }
-      setAvailableTasks(visibleTaskIds);
-    }
-  }, [project, isExpanded, setAvailableTasks]);
-
-  useEffect(() => {
-    clearFocus();
-  }, [clearFocus]);
+  const archived = section === "archived";
+  const draggable = !archived && !disableDragDrop;
+  const tasks = archived ? project.archivedTasks : project.plannedTasks;
+  const expanded = archived || isExpanded("planned");
+  const taskIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
+  useLayoutEffect(() => {
+    setAvailableTasks(expanded ? taskIds : []);
+  }, [setAvailableTasks, expanded, taskIds]);
+  useLayoutEffect(() => () => setAvailableTasks([]), [setAvailableTasks]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
-      activationConstraint: { distance: disableDragDrop ? 999999 : 8 },
+      activationConstraint: { distance: 8 },
     }),
     useSensor(TouchSensor, {
       activationConstraint: {
-        delay: disableDragDrop ? 999999 : 200,
+        delay: 200,
         tolerance: 8,
       },
     }),
@@ -95,40 +87,19 @@ function BacklogListView({
     setActiveId(event.active.id);
   };
 
-  const handleDragOver = (event: DragOverEvent) => {
-    const { over } = event;
-    if (!over || !activeId) {
-      setOverColumnId(null);
-      return;
-    }
+  const projectId = project.id;
 
-    if (over.id === "planned" || over.id === "archived") {
-      setOverColumnId(over.id.toString());
-      return;
-    }
-
-    const taskId = over.id.toString();
-    const plannedTasks = project?.plannedTasks || [];
-    const archivedTasks = project?.archivedTasks || [];
-
-    if (plannedTasks.some((task) => task.id === taskId)) {
-      setOverColumnId("planned");
-    } else if (archivedTasks.some((task) => task.id === taskId)) {
-      setOverColumnId("archived");
-    } else {
-      setOverColumnId(null);
-    }
-  };
-
-  const projectId = project?.id ?? "";
   const isFetching =
-    useIsFetching({ queryKey: ["tasks", projectId], exact: true }) > 0;
+    useIsFetching({
+      queryKey: taskScopeKey(projectId, "planned"),
+      exact: true,
+    }) > 0;
   const { queueMove } = useBoardMoveQueue({
     projectId,
     waiting: isReordering || isFetching,
-    disabled: disableDragDrop,
+    disabled: !draggable,
     onMove: ({ activeId, overId }, onSettled) => {
-      const key = ["tasks", projectId];
+      const key = taskScopeKey(projectId, "planned");
       const current = queryClient.getQueryData<ProjectWithTasks>(key);
       const moved = current && moveBacklogTask(current, activeId, overId);
       if (!current || !moved) {
@@ -142,6 +113,7 @@ function BacklogListView({
       reorder(
         {
           projectId,
+          scope: "planned",
           tasks: moved.tasks,
           expectedTasks: moved.expectedTasks,
           previousBoard: current,
@@ -157,7 +129,7 @@ function BacklogListView({
 
   const resetDrag = () => {
     setActiveId(null);
-    setOverColumnId(null);
+    setOverPlanned(false);
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
@@ -168,45 +140,30 @@ function BacklogListView({
   useTaskViewShortcuts({
     layout: "list",
     selection: useBacklogBulkSelectionStore,
-    getGroups: () => [
-      {
-        id: "planned",
-        taskIds: (project?.plannedTasks ?? []).map((task) => task.id),
-        collapsed: !isExpanded("planned"),
-      },
-      {
-        id: "archived",
-        taskIds: (project?.archivedTasks ?? []).map((task) => task.id),
-        collapsed: !isExpanded("archived"),
-      },
-    ],
+    getGroups: () => [{ id: section, taskIds, collapsed: !expanded }],
     project,
     enabled: activeId === null,
-    canMove: !disableDragDrop,
+    canMove: draggable,
     onMove: moveTask,
-    onToggleGroup: toggleSection,
-    onToggleAllGroups: () => toggleAllSections(["planned", "archived"]),
+    onToggleGroup: archived ? undefined : toggleSection,
+    onToggleAllGroups: archived ? undefined : () => toggleSection("planned"),
   });
 
   const openPlannedTaskModal = useCallback(() => {
     setIsTaskModalOpen(true);
-    setActiveColumn("planned");
   }, []);
 
-  if (!project) {
-    return null;
-  }
-
-  const plannedTasks = project.plannedTasks || [];
-  const archivedTasks = project.archivedTasks || [];
-
   const activeTask =
-    project.plannedTasks.find((task) => task.id === activeId) ||
-    project.archivedTasks.find((task) => task.id === activeId);
+    activeId == null ? undefined : tasks.find((task) => task.id === activeId);
+  const emptyLabel = hasFilters
+    ? t("tasks:filterBar.noMatches")
+    : t("tasks:backlog.noTasksInSection", {
+        section: t(`tasks:backlog.sections.${section}`).toLowerCase(),
+      });
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={draggable ? sensors : []}
       accessibility={{
         screenReaderInstructions: {
           draggable: t("tasks:board.keyboardInstructions"),
@@ -214,34 +171,40 @@ function BacklogListView({
       }}
       collisionDetection={closestCorners}
       onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
+      onDragOver={({ over }) => setOverPlanned(over !== null)}
       onDragEnd={handleDragEnd}
       onDragCancel={resetDrag}
       modifiers={[snapCenterToCursor]}
     >
       <div className="w-full h-full overflow-auto bg-muted/20">
-        <div className="divide-y divide-border/50">
+        {archived ? (
+          <div className="bg-card">
+            {tasks.map((task) => (
+              <BacklogTaskRow key={task.id} task={task} disableDragDrop />
+            ))}
+            {tasks.length === 0 && (
+              <p
+                role="status"
+                className="px-4 py-8 text-center text-sm text-muted-foreground"
+              >
+                {emptyLabel}
+              </p>
+            )}
+          </div>
+        ) : (
           <BacklogSection
             sectionId="planned"
             title={t("tasks:backlog.sections.planned")}
             icon={Clock}
-            tasks={plannedTasks}
-            isExpanded={isExpanded("planned")}
-            showDropIndicator={activeId !== null && overColumnId === "planned"}
+            tasks={tasks}
+            isExpanded={expanded}
+            showDropIndicator={activeId !== null && overPlanned}
             onToggle={toggleSection}
             onAddTask={openPlannedTaskModal}
+            emptyLabel={emptyLabel}
+            disableDragDrop={!draggable}
           />
-
-          <BacklogSection
-            sectionId="archived"
-            title={t("tasks:backlog.sections.archived")}
-            icon={Archive}
-            tasks={archivedTasks}
-            isExpanded={isExpanded("archived")}
-            showDropIndicator={activeId !== null && overColumnId === "archived"}
-            onToggle={toggleSection}
-          />
-        </div>
+        )}
       </div>
 
       <DragOverlay dropAnimation={reduceMotion ? null : undefined}>
@@ -278,7 +241,7 @@ function BacklogListView({
         open={isTaskModalOpen}
         projectId={project?.id}
         onClose={() => setIsTaskModalOpen(false)}
-        status={activeColumn ?? "planned"}
+        status="planned"
       />
 
       <BacklogBulkToolbar />

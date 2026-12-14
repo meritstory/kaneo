@@ -3638,6 +3638,10 @@
 				"archived": "Archiviert"
 			},
 			"noTasksInSection": "Keine {{section}}-Aufgaben",
+			"archiveSearch": "Archivierte Aufgaben durchsuchen",
+			"plannedSearch": "Geplante Aufgaben durchsuchen",
+			"loadError": "Aufgaben konnten nicht geladen werden",
+			"pagination": "Seite {{current}} von {{total}}",
 			"filters": {
 				"dueThisWeek": "Diese Woche fällig",
 				"dueNextWeek": "Nächste Woche fällig",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Checklisten-Fortschritt",
 			"projectBackground": "Projekthintergrund",
 			"layout": "Layout",
+			"show": "Anzeigen",
+			"tasks": "Nur Aufgaben",
+			"epics": "Nur Epics",
+			"everything": "Alles",
 			"includeSubtasks": "Unteraufgaben einbeziehen",
 			"useProjectDefault": "Projektstandard verwenden"
 		},

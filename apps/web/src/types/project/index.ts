@@ -16,8 +16,10 @@ type ProjectWithTasksRaw = TasksApiResponse["data"];
 
 export type ProjectWithTasks = Omit<
   ProjectWithTasksRaw,
-  "archivedTasks" | "backgroundVersion" | "columns" | "plannedTasks"
+  "archivedTasks" | "backgroundVersion" | "columns" | "plannedTasks" | "issueTypeHierarchy"
 > & {
+  // Public projects omit private hierarchy metadata.
+  issueTypeHierarchy?: boolean;
   // Older cache fixtures and persisted query data predate board backgrounds.
   backgroundVersion?: string | null;
   archivedTasks: Task[];

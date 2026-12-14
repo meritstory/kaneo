@@ -92,6 +92,15 @@ afterEach(() => {
 });
 
 describe("board realtime races", () => {
+  it("refreshes the hierarchy collection rather than inserting an unclassified task", async () => {
+    mocks.board = { ...(mocks.board as object), issueTypeHierarchy: true };
+    mocks.getTask.mockClear();
+    renderHook(() => useProjectWebSocket("p"));
+    Socket.current.message("TASK_CREATED", { taskId: "new" });
+    await vi.waitFor(() => expect(mocks.client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["tasks", "p"] }));
+    expect(mocks.getTask).not.toHaveBeenCalled();
+  });
+
   it("clears a completed task's repeat rule and refreshes for its successor", async () => {
     const recurrence = { frequency: "weekly", interval: 1, timeZone: "UTC" };
     mocks.board = {
@@ -363,29 +372,6 @@ it("bounds per-task reads during a thousand-event burst and reconciles once", as
   }
 });
 
-it("applies remote reorders to virtual task buckets", () => {
-  const board = mocks.board as {
-    plannedTasks: unknown[];
-    archivedTasks: unknown[];
-  };
-  board.plannedTasks = [
-    { id: "p1", projectId: "p", status: "planned", position: 0 },
-    { id: "p2", projectId: "p", status: "planned", position: 1 },
-  ];
-  renderHook(() => useProjectWebSocket("p"));
-  Socket.current.message("TASKS_REORDERED", {
-    tasks: [
-      { id: "p1", position: 1 },
-      { id: "p2", position: 0 },
-    ],
-  });
-  expect(
-    (mocks.board as { plannedTasks: { id: string }[] }).plannedTasks.map(
-      (task) => task.id,
-    ),
-  ).toEqual(["p2", "p1"]);
-});
-
 it("reconciles a remote read superseded by a narrow local mutation", async () => {
   const { markBoardCacheChanged } = await import("@/lib/board-cache-version");
   let finish!: (value: unknown) => void;
@@ -407,37 +393,16 @@ it("reconciles a remote read superseded by a narrow local mutation", async () =>
   });
 });
 
-it("applies a remote reorder across virtual buckets without waiting for HTTP", () => {
-  const board = mocks.board as {
-    columns: {
-      tasks: { id: string; status: string; columnId: string | null }[];
-    }[];
-    plannedTasks: {
-      id: string;
-      projectId: string;
-      status: string;
-      position: number;
-    }[];
-  };
-  board.plannedTasks = [
-    { id: "planned", projectId: "p", status: "planned", position: 0 },
-  ];
+it("removes a newly archived row from the board without caching the archive there", () => {
   renderHook(() => useProjectWebSocket("p"));
   Socket.current.message("TASKS_REORDERED", {
-    tasks: [
-      { id: "planned", position: 1, status: "todo" },
-      { id: "a", position: 0, status: "archived" },
-    ],
+    tasks: [{ id: "a", position: 0, status: "archived" }],
   });
-  expect((mocks.board as typeof board).plannedTasks).toEqual([]);
-  expect((mocks.board as typeof board).columns[0].tasks).toContainEqual(
-    expect.objectContaining({ id: "planned", status: "todo" }),
-  );
-  expect(
-    (mocks.board as { archivedTasks: unknown[] }).archivedTasks,
-  ).toContainEqual(
-    expect.objectContaining({ id: "a", status: "archived", columnId: null }),
-  );
+  expect(mocks.board).toMatchObject({
+    columns: [{ tasks: [] }, { tasks: [] }],
+    plannedTasks: [],
+    archivedTasks: [],
+  });
 });
 
 it.each(["TASK_CREATED", "TASK_DELETED", "TASK_MOVED", "TASKS_REORDERED"])(

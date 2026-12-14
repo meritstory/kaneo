@@ -13,9 +13,14 @@ import {
 type BoardLoadErrorProps = {
   isRetrying: boolean;
   onRetry: () => void;
+  title?: string;
 };
 
-export function BoardLoadError({ isRetrying, onRetry }: BoardLoadErrorProps) {
+export function BoardLoadError({
+  isRetrying,
+  onRetry,
+  title,
+}: BoardLoadErrorProps) {
   const { t } = useTranslation();
 
   return (
@@ -25,7 +30,7 @@ export function BoardLoadError({ isRetrying, onRetry }: BoardLoadErrorProps) {
           <CloudOffIcon />
         </EmptyMedia>
         <EmptyTitle role="heading" aria-level={2}>
-          {t("tasks:board.loadErrorTitle")}
+          {title ?? t("tasks:board.loadErrorTitle")}
         </EmptyTitle>
         <EmptyDescription>
           {t("tasks:board.loadErrorDescription")}

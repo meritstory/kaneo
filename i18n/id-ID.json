@@ -3580,6 +3580,10 @@
 				"archived": "Diarsipkan"
 			},
 			"noTasksInSection": "Tidak ada tugas {{section}}",
+			"archiveSearch": "Cari tugas yang diarsipkan",
+			"plannedSearch": "Cari tugas terencana",
+			"loadError": "Tugas tidak dapat dimuat",
+			"pagination": "Halaman {{current}} dari {{total}}",
 			"filters": {
 				"dueThisWeek": "Tenggat minggu ini",
 				"dueNextWeek": "Tenggat minggu depan",
@@ -3821,6 +3825,10 @@
 			"checklistProgress": "Progres daftar periksa",
 			"projectBackground": "Latar belakang proyek",
 			"layout": "Tata letak",
+			"show": "Tampilkan",
+			"tasks": "Hanya tugas",
+			"epics": "Hanya epik",
+			"everything": "Semua",
 			"includeSubtasks": "Sertakan subtugas",
 			"useProjectDefault": "Gunakan pengaturan bawaan proyek"
 		},

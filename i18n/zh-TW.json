@@ -3580,6 +3580,10 @@
 				"archived": "已封存"
 			},
 			"noTasksInSection": "沒有{{section}}任務",
+			"archiveSearch": "搜尋已封存的任務",
+			"plannedSearch": "搜尋已規劃的任務",
+			"loadError": "無法載入任務",
+			"pagination": "第 {{current}} 頁，共 {{total}} 頁",
 			"filters": {
 				"dueThisWeek": "本週到期",
 				"dueNextWeek": "下週到期",
@@ -3821,6 +3825,10 @@
 			"checklistProgress": "檢查清單進度",
 			"projectBackground": "專案背景",
 			"layout": "版面配置",
+			"show": "顯示",
+			"tasks": "僅任務",
+			"epics": "僅史詩",
+			"everything": "全部",
 			"includeSubtasks": "包含子任務",
 			"useProjectDefault": "使用專案預設設定"
 		},

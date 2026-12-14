@@ -3627,6 +3627,10 @@
 				"archived": "Gearchiveerd"
 			},
 			"noTasksInSection": "Geen {{section}} taken",
+			"archiveSearch": "Gearchiveerde taken zoeken",
+			"plannedSearch": "Geplande taken zoeken",
+			"loadError": "Taken konden niet worden geladen",
+			"pagination": "Pagina {{current}} van {{total}}",
 			"filters": {
 				"dueThisWeek": "Deze week vervallen",
 				"dueNextWeek": "Volgende week vervallen",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Voortgang checklist",
 			"projectBackground": "Projectachtergrond",
 			"layout": "Indeling",
+			"show": "Tonen",
+			"tasks": "Alleen taken",
+			"epics": "Alleen epics",
+			"everything": "Alles",
 			"includeSubtasks": "Subtaken opnemen",
 			"useProjectDefault": "Projectstandaard gebruiken"
 		},

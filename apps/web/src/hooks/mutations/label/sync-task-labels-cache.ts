@@ -4,6 +4,7 @@ import {
 } from "@/lib/board-cache-version";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ProjectWithTasks } from "@/types/project";
+import { isSecondaryTaskCollection } from "@/lib/task-collection-key";
 import type Task from "@/types/task";
 
 type TaskLabel = NonNullable<Task["labels"]>[number];
@@ -51,6 +52,10 @@ export function syncTaskLabelsInTasksCache(
   taskId: string,
   updater: TaskLabelsUpdater,
 ) {
+  void queryClient.invalidateQueries({
+    queryKey: ["tasks"],
+    predicate: isSecondaryTaskCollection,
+  });
   const boards = queryClient.getQueryCache().findAll({
     queryKey: ["tasks"],
     predicate: (query) => query.queryKey.length === 2,

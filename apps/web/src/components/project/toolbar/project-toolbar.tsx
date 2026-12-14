@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { hierarchyModes } from "@/lib/task-filters/issue-hierarchy";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DisplaySection } from "@/components/project/display/display-section";
@@ -13,12 +14,14 @@ type ProjectToolbarProps = {
   view: ProjectTaskView;
   display: ReactNode;
   actions?: ReactNode;
+  search?: ReactNode;
 };
 
 export function ProjectToolbar({
   view,
   display,
   actions,
+  search,
 }: ProjectToolbarProps) {
   const { t } = useTranslation();
   const includeSubtasksId = useId();
@@ -32,12 +35,34 @@ export function ProjectToolbar({
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
         </>
       )}
-      <ProjectSearch value={view.search} onChange={view.setSearch} />
+      {search ?? (
+        <ProjectSearch value={view.search} onChange={view.setSearch} />
+      )}
       <FilterMenu
         subjects={view.subjects}
         activeCount={view.filters.activeFilterCount}
       />
       <DisplayMenu>
+        {view.filters.hierarchyEnabled ? (
+          <DisplaySection>
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-medium text-muted-foreground">
+                {t("tasks:display.show")}
+              </legend>
+              {hierarchyModes.map((mode) => (
+                <label key={mode} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name={includeSubtasksId}
+                    checked={view.filters.hierarchyMode === mode}
+                    onChange={() => view.filters.setHierarchyMode(mode)}
+                  />
+                  {t(`tasks:display.${mode}`)}
+                </label>
+              ))}
+            </fieldset>
+          </DisplaySection>
+        ) : (
         <DisplaySection>
           <div className="flex items-center justify-between gap-3">
             <label htmlFor={includeSubtasksId} className="text-sm">
@@ -59,6 +84,7 @@ export function ProjectToolbar({
             {t("tasks:display.useProjectDefault")}
           </Button>
         </DisplaySection>
+        )}
         {display}
       </DisplayMenu>
     </>

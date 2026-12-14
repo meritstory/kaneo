@@ -4,6 +4,7 @@ import reorderTasks, { type TaskReorder } from "@/fetchers/task/reorder-tasks";
 import { rollbackBoardReorder } from "@/components/kanban-board/apply-reorder";
 import { HttpError } from "@/lib/http-error";
 import { invalidateMyWork } from "@/lib/invalidate-my-work";
+import { taskScopeKey } from "@/hooks/queries/task/tasks-query-options";
 import { toast } from "@/lib/toast";
 import type { ProjectWithTasks } from "@/types/project";
 
@@ -13,9 +14,12 @@ export function useReorderTasks() {
   return useMutation({
     mutationFn: ({
       previousBoard: _previousBoard,
+      scope: _scope,
       ...request
-    }: TaskReorder & { previousBoard: ProjectWithTasks }) =>
-      reorderTasks(request),
+    }: TaskReorder & {
+      previousBoard: ProjectWithTasks;
+      scope?: "planned" | "board";
+    }) => reorderTasks(request),
     onSuccess: async (_result, variables) => {
       if (variables.tasks.some((task) => task.status !== undefined)) {
         invalidateMyWork(queryClient);
@@ -28,8 +32,8 @@ export function useReorderTasks() {
         queryKey: ["tasks", variables.projectId],
       });
     },
-    onError: (error, { projectId, previousBoard, tasks }) => {
-      const queryKey = ["tasks", projectId];
+    onError: (error, { projectId, previousBoard, tasks, scope = "board" }) => {
+      const queryKey = taskScopeKey(projectId, scope);
       const current = queryClient.getQueryData<ProjectWithTasks>(queryKey);
       const restored = current
         ? rollbackBoardReorder(current, previousBoard, tasks)
@@ -40,7 +44,7 @@ export function useReorderTasks() {
           ? (error.issues?.[0]?.message ?? error.message)
           : undefined;
       toast.error(t("tasks:board.reorderFailed"), { description: detail });
-      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
     },
   });
 }

@@ -3638,6 +3638,10 @@
 				"archived": "Αρχειοθετημένα"
 			},
 			"noTasksInSection": "Δεν υπάρχουν {{section}} εργασίες",
+			"archiveSearch": "Αναζήτηση αρχειοθετημένων εργασιών",
+			"plannedSearch": "Αναζήτηση προγραμματισμένων εργασιών",
+			"loadError": "Δεν ήταν δυνατή η φόρτωση των εργασιών",
+			"pagination": "Σελίδα {{current}} από {{total}}",
 			"filters": {
 				"dueThisWeek": "Λήγει αυτή την εβδομάδα",
 				"dueNextWeek": "Λήγει την επόμενη εβδομάδα",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Πρόοδος λίστας ελέγχου",
 			"projectBackground": "Φόντο έργου",
 			"layout": "Διάταξη",
+			"show": "Εμφάνιση",
+			"tasks": "Μόνο εργασίες",
+			"epics": "Μόνο epic",
+			"everything": "Όλα",
 			"includeSubtasks": "Συμπερίληψη υποεργασιών",
 			"useProjectDefault": "Χρήση προεπιλογής έργου"
 		},

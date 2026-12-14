@@ -101,12 +101,23 @@ const useBacklogBulkSelectionStore = create<BacklogBulkSelectionState>(
       })),
 
     setAvailableTasks: (taskIds: string[]) =>
-      set((state) => ({
-        availableTaskIds: taskIds,
-        selectionAnchorId: taskIds.includes(state.selectionAnchorId ?? "")
-          ? state.selectionAnchorId
-          : null,
-      })),
+      set((state) => {
+        const available = new Set(taskIds);
+        const selected = new Set(
+          [...state.selectedTaskIds].filter((id) => available.has(id)),
+        );
+        return {
+          availableTaskIds: taskIds,
+          selectedTaskIds: selected,
+          isSelectMode: selected.size > 0,
+          selectionAnchorId: available.has(state.selectionAnchorId ?? "")
+            ? state.selectionAnchorId
+            : null,
+          focusedTaskId: available.has(state.focusedTaskId ?? "")
+            ? state.focusedTaskId
+            : null,
+        };
+      }),
 
     getSelectedCount: () => {
       const { selectedTaskIds } = get();

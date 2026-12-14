@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/context-menu";
 import useCreateTaskRelation from "@/hooks/mutations/task-relation/use-create-task-relation";
 import useDeleteTaskRelation from "@/hooks/mutations/task-relation/use-delete-task-relation";
+import { useGetColumns } from "@/hooks/queries/column/use-get-columns";
 import useGetProject from "@/hooks/queries/project/use-get-project";
 import { useGetTasks } from "@/hooks/queries/task/use-get-tasks";
 import useGetTaskRelations from "@/hooks/queries/task-relation/use-get-task-relations";
@@ -94,8 +95,11 @@ export default function TaskRelations({
 
   const { data: relations = [] } = useGetTaskRelations(taskId);
   const { data: projectData } = useGetTasks(projectId, {
+    scope: "board",
+    enabled: commandOpen,
     refetchOnMount: false,
   });
+  const { data: columns } = useGetColumns(projectId);
   const { data: project } = useGetProject({ id: projectId, workspaceId });
   const { data: workspace } = useActiveWorkspace();
   const { data: workspaceUsers } = useGetActiveWorkspaceUsers(
@@ -146,50 +150,20 @@ export default function TaskRelations({
     relations,
   );
 
-  const allTasks = useMemo(() => {
-    if (!projectData) return [];
-    const tasks: TaskItem[] = [];
+  const allTasks = useMemo(
+    () => projectData?.columns.flatMap((column) => column.tasks) ?? [],
+    [projectData],
+  );
 
-    if ("columns" in projectData && Array.isArray(projectData.columns)) {
-      for (const col of projectData.columns as Array<{
-        tasks: TaskItem[];
-      }>) {
-        if (col.tasks) {
-          for (const t of col.tasks) {
-            tasks.push(t);
-          }
-        }
-      }
-    }
+  const finalStatusSlugs = useMemo(
+    () => new Set(columns?.filter((col) => col.isFinal).map((col) => col.slug)),
+    [columns],
+  );
 
-    return tasks;
-  }, [projectData]);
-
-  const finalStatusSlugs = useMemo(() => {
-    if (!projectData) return new Set<string>();
-    if ("columns" in projectData && Array.isArray(projectData.columns)) {
-      return new Set(
-        (projectData.columns as Array<{ id: string; isFinal?: boolean }>)
-          .filter((col) => col.isFinal)
-          .map((col) => col.id),
-      );
-    }
-    return new Set<string>();
-  }, [projectData]);
-
-  const columnIconBySlug = useMemo(() => {
-    const icons = new Map<string, string | null | undefined>();
-    if (!projectData) return icons;
-    if ("columns" in projectData && Array.isArray(projectData.columns)) {
-      for (const col of projectData.columns as Array<{
-        id: string;
-        icon?: string | null;
-      }>) {
-        icons.set(col.id, col.icon);
-      }
-    }
-    return icons;
-  }, [projectData]);
+  const columnIconBySlug = useMemo(
+    () => new Map(columns?.map((col) => [col.slug, col.icon])),
+    [columns],
+  );
 
   const filteredTasks = allTasks.filter(
     (t) => !existingRelatedTaskIds.has(t.id),

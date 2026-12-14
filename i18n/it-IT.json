@@ -3696,6 +3696,10 @@
 				"archived": "Archiviate"
 			},
 			"noTasksInSection": "Nessuna attività {{section}}",
+			"archiveSearch": "Cerca attività archiviate",
+			"plannedSearch": "Cerca attività pianificate",
+			"loadError": "Impossibile caricare le attività",
+			"pagination": "Pagina {{current}} di {{total}}",
 			"filters": {
 				"dueThisWeek": "Scade questa settimana",
 				"dueNextWeek": "Scade la prossima settimana",
@@ -3959,6 +3963,10 @@
 			"checklistProgress": "Avanzamento checklist",
 			"projectBackground": "Sfondo del progetto",
 			"layout": "Layout",
+			"show": "Mostra",
+			"tasks": "Solo attività",
+			"epics": "Solo epiche",
+			"everything": "Tutto",
 			"includeSubtasks": "Includi sottoattività",
 			"useProjectDefault": "Usa il valore predefinito del progetto"
 		},

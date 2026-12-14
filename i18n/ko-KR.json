@@ -3580,6 +3580,10 @@
 				"archived": "보관됨"
 			},
 			"noTasksInSection": "{{section}} 작업이 없습니다",
+			"archiveSearch": "보관된 작업 검색",
+			"plannedSearch": "계획된 작업 검색",
+			"loadError": "작업을 불러오지 못했습니다",
+			"pagination": "{{current}} / {{total}}페이지",
 			"filters": {
 				"dueThisWeek": "이번 주 마감",
 				"dueNextWeek": "다음 주 마감",
@@ -3821,6 +3825,10 @@
 			"checklistProgress": "체크리스트 진행률",
 			"projectBackground": "프로젝트 배경",
 			"layout": "레이아웃",
+			"show": "표시",
+			"tasks": "작업만",
+			"epics": "에픽만",
+			"everything": "모두",
 			"includeSubtasks": "하위 작업 포함",
 			"useProjectDefault": "프로젝트 기본값 사용"
 		},

@@ -3580,6 +3580,10 @@
 				"archived": "アーカイブ済み"
 			},
 			"noTasksInSection": "{{section}} のタスクはありません",
+			"archiveSearch": "アーカイブ済みタスクを検索",
+			"plannedSearch": "予定タスクを検索",
+			"loadError": "タスクを読み込めませんでした",
+			"pagination": "{{current}} / {{total}} ページ",
 			"filters": {
 				"dueThisWeek": "今週が期限",
 				"dueNextWeek": "来週が期限",
@@ -3821,6 +3825,10 @@
 			"checklistProgress": "チェックリストの進捗",
 			"projectBackground": "プロジェクトの背景",
 			"layout": "レイアウト",
+			"show": "表示",
+			"tasks": "タスクのみ",
+			"epics": "エピックのみ",
+			"everything": "すべて",
 			"includeSubtasks": "サブタスクを含める",
 			"useProjectDefault": "プロジェクトの既定値を使用"
 		},

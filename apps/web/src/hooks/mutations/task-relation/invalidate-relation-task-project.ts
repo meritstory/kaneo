@@ -1,15 +1,17 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ProjectWithTasks } from "@/types/project";
+import { cachedTaskProject } from "@/lib/task-collection-key";
 
-/** Refresh only cached boards that contain the relation's parent task. */
+/** A hierarchy-filtered archive may gain a child that was not on its current page. */
 export function invalidateRelationTaskProject(
   queryClient: QueryClient,
   taskId: string,
+  hierarchyChanged = false,
 ) {
   return queryClient.invalidateQueries({
     queryKey: ["tasks"],
     predicate: ({ state }) => {
-      const project = state.data as ProjectWithTasks | undefined;
+      const project = cachedTaskProject(state.data);
+      if (hierarchyChanged && project?.issueTypeHierarchy) return true;
       return Boolean(
         project?.columns.some((column) =>
           column.tasks.some((task) => task.id === taskId),

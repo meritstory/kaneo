@@ -21,6 +21,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
     ...(options as object),
     useParams: () => ({ projectId: "p", workspaceId: "w" }),
+    useRouteContext: () => ({ session: { user: { id: "user" } } }),
     useSearch: () => ({ layout: m.linkedLayout }),
   }),
   retainSearchParams: () => () => undefined,

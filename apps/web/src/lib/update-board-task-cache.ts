@@ -6,6 +6,7 @@ import {
   markBoardCacheChanged,
 } from "./board-cache-version";
 import { patchBoardTask } from "./patch-board-task";
+import { isSecondaryTaskCollection } from "./task-collection-key";
 
 export function updateBoardTaskCache(
   queryClient: QueryClient,
@@ -19,6 +20,10 @@ export function updateBoardTaskCache(
   const version =
     expectedVersion ?? getBoardCacheVersion(queryClient, projectId, taskId);
   const queryKey = ["tasks", projectId];
+  void queryClient.invalidateQueries({
+    queryKey,
+    predicate: isSecondaryTaskCollection,
+  });
   const apply = () => {
     if (getBoardCacheVersion(queryClient, projectId, taskId) !== version) {
       void queryClient.invalidateQueries({ queryKey });
@@ -34,7 +39,11 @@ export function updateBoardTaskCache(
     const unsubscribe = queryClient
       .getQueryCache()
       .subscribe(({ query, type }) => {
-        if (query.queryKey[0] !== "tasks" || query.queryKey[1] !== projectId)
+        if (
+          query.queryKey.length !== 2 ||
+          query.queryKey[0] !== "tasks" ||
+          query.queryKey[1] !== projectId
+        )
           return;
         if (type === "removed" || query.state.fetchStatus === "idle") {
           unsubscribe();

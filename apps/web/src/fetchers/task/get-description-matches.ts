@@ -5,6 +5,7 @@ export async function getDescriptionMatches(
   projectId: string,
   query: string,
   signal?: AbortSignal,
+  scope?: "board" | "planned",
 ) {
   const ids = new Set<string>();
   let after: string | undefined;
@@ -13,7 +14,7 @@ export async function getDescriptionMatches(
     const response = await client.task["description-matches"][
       ":projectId"
     ].$get(
-      { param: { projectId }, query: { query, after } },
+      { param: { projectId }, query: { query, after, scope } },
       { init: { signal } },
     );
     if (!response.ok)

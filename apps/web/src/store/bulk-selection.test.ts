@@ -2,6 +2,17 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import useBacklogBulkSelectionStore from "./backlog-bulk-selection";
 import useBulkSelectionStore from "./bulk-selection";
 
+it("removes hidden rows from hierarchy bulk actions and keyboard focus", () => {
+  const store = useBulkSelectionStore;
+  store.setState(store.getInitialState());
+  store.getState().selectTasks(["story", "epic"]);
+  store.getState().setFocusedTask("epic");
+  store.getState().setAvailableTasks(["story"], true);
+  expect(store.getState().selectedTaskIds).toEqual(new Set(["story"]));
+  expect(store.getState().focusedTaskId).toBeNull();
+  store.setState(store.getInitialState());
+});
+
 const stores = [
   ["board and list", useBulkSelectionStore],
   ["backlog", useBacklogBulkSelectionStore],

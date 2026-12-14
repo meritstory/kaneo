@@ -13,14 +13,19 @@ import { useFindShortcut } from "./use-find-shortcut";
 type ProjectSearchProps = {
   value: string;
   onChange: (value: string) => void;
+  label?: string;
 };
 
-export function ProjectSearch({ value, onChange }: ProjectSearchProps) {
+export function ProjectSearch({
+  value,
+  onChange,
+  label: scopeLabel,
+}: ProjectSearchProps) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const expanded = open || value !== "";
-  const label = t("tasks:toolbar.search");
+  const label = scopeLabel ?? t("tasks:toolbar.search");
 
   useFindShortcut(() => {
     setOpen(true);
@@ -37,6 +42,7 @@ export function ProjectSearch({ value, onChange }: ProjectSearchProps) {
       <SearchField
         ref={inputRef}
         value={value}
+        label={label}
         onChange={onChange}
         onBlur={() => setOpen(false)}
         className="flex w-44 sm:w-56"

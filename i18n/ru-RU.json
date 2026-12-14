@@ -3765,6 +3765,10 @@
 				"archived": "В архиве"
 			},
 			"noTasksInSection": "Нет задач в разделе «{{section}}»",
+			"archiveSearch": "Поиск архивных задач",
+			"plannedSearch": "Поиск запланированных задач",
+			"loadError": "Не удалось загрузить задачи",
+			"pagination": "Страница {{current}} из {{total}}",
 			"filters": {
 				"dueThisWeek": "Срок на этой неделе",
 				"dueNextWeek": "Срок на следующей неделе",
@@ -4080,6 +4084,10 @@
 			"checklistProgress": "Прогресс чек-листа",
 			"projectBackground": "Фон проекта",
 			"layout": "Макет",
+			"show": "Показывать",
+			"tasks": "Только задачи",
+			"epics": "Только эпики",
+			"everything": "Всё",
 			"includeSubtasks": "Включать подзадачи",
 			"useProjectDefault": "Использовать настройку проекта по умолчанию"
 		},

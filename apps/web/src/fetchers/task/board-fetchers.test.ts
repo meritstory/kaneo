@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import getPublicProject from "../project/get-public-project";
-import getTasks from "./get-tasks";
+import getTasks, { getArchivedTasks } from "./get-tasks";
 
 const { privateRequest, publicRequest } = vi.hoisted(() => ({
   privateRequest: vi.fn(),
@@ -87,6 +87,73 @@ describe("authenticated and public board fetchers", () => {
         ]);
     },
   );
+  it.each(["board", "planned"] as const)(
+    "retains %s scope on every task and related page",
+    async (scope) => {
+      privateRequest.mockImplementation(async ({ query }) =>
+        Response.json({
+          data: data(Number(query.page)),
+          pagination: {
+            page: Number(query.page),
+            pageSize: 100,
+            total: 101,
+            totalPages: 2,
+            relatedTotalPages: 2,
+          },
+        }),
+      );
+      await getTasks("project", undefined, undefined, scope);
+      expect(
+        privateRequest.mock.calls.map(([{ query }]) => [
+          query.scope,
+          query.page,
+          query.relatedPage,
+        ]),
+      ).toEqual([
+        [scope, "1", undefined],
+        [scope, "1", "2"],
+        [scope, "2", undefined],
+        [scope, "2", "2"],
+      ]);
+    },
+  );
+
+  it("loads the requested archive page and its remaining labels, never adjacent task pages", async () => {
+    privateRequest.mockImplementation(async ({ query }) => {
+      const board = data(2);
+      const task = board.columns[0].tasks.pop()!;
+      Object.assign(board, {
+        archivedTasks: [
+          { ...task, labels: [{ id: query.relatedPage ?? "1" }] },
+        ],
+      });
+      return Response.json({
+        data: board,
+        pagination: {
+          page: 2,
+          pageSize: 50,
+          total: 401,
+          totalPages: 9,
+          relatedTotalPages: 2,
+        },
+      });
+    });
+    const result = await getArchivedTasks("project", 2, { search: "specific" });
+    expect(result.total).toBe(401);
+    expect(
+      result.project.archivedTasks[0].labels.map((label) => label.id),
+    ).toEqual(["1", "2"]);
+    expect(privateRequest.mock.calls.map(([{ query }]) => query)).toEqual([
+      { scope: "archived", search: "specific", page: "2", limit: "50" },
+      {
+        scope: "archived",
+        search: "specific",
+        page: "2",
+        limit: "50",
+        relatedPage: "2",
+      },
+    ]);
+  });
   it.each(["private", "public"])(
     "sends relatedPage for %s continuations and merges their labels",
     async (visibility) => {

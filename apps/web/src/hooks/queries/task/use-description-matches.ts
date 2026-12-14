@@ -7,6 +7,7 @@ export function useDescriptionMatches(
   projectId: string,
   project: ProjectWithTasks | null | undefined,
   textQuery: string,
+  scope: "board" | "planned" = "board",
 ) {
   const query = textQuery.trim().toLowerCase();
   const [debouncedQuery, setDebouncedQuery] = useState(query);
@@ -17,14 +18,17 @@ export function useDescriptionMatches(
   const needed =
     project?.id === projectId &&
     !!query &&
-    project.columns.some((column) =>
-      column.tasks.some((task) => task.descriptionDeferred),
-    );
+    (scope === "planned"
+      ? project.plannedTasks.some((task) => task.descriptionDeferred)
+      : project.columns.some((column) =>
+          column.tasks.some((task) => task.descriptionDeferred),
+        ));
   const result = useQuery({
     // Board mutations already invalidate this project prefix, including edits,
     // imports and websocket events whose omitted text is unchanged in the cache.
-    queryKey: ["tasks", projectId, "description-matches", query],
-    queryFn: ({ signal }) => getDescriptionMatches(projectId, query, signal),
+    queryKey: ["tasks", projectId, "description-matches", scope, query],
+    queryFn: ({ signal }) =>
+      getDescriptionMatches(projectId, query, signal, scope),
     enabled: needed && query === debouncedQuery,
     retry: false,
     refetchInterval: needed && query === debouncedQuery ? 30000 : false,

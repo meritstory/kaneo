@@ -60,9 +60,12 @@ describe("useGetTasks", () => {
       ],
     };
     getTasks.mockResolvedValue(parent);
-    const firstVisit = renderHook(() => useGetTasks("parent-project"), {
-      wrapper: Wrapper,
-    });
+    const firstVisit = renderHook(
+      () => useGetTasks("parent-project", { scope: "board" }),
+      {
+        wrapper: Wrapper,
+      },
+    );
     await waitFor(() => expect(firstVisit.result.current.data).toEqual(parent));
     firstVisit.unmount();
 
@@ -80,9 +83,12 @@ describe("useGetTasks", () => {
     expect(queryClient.getQueryData(["tasks", "parent-project"])).toEqual(
       parent,
     );
-    const returnVisit = renderHook(() => useGetTasks("parent-project"), {
-      wrapper: Wrapper,
-    });
+    const returnVisit = renderHook(
+      () => useGetTasks("parent-project", { scope: "board" }),
+      {
+        wrapper: Wrapper,
+      },
+    );
     await waitFor(() =>
       expect(returnVisit.result.current.data).toEqual(updatedParent),
     );
@@ -104,7 +110,7 @@ it.each(["private", "public"])(
     const { result } = renderHook(
       () =>
         kind === "private"
-          ? useGetTasks("failed")
+          ? useGetTasks("failed", { scope: "board" })
           : useGetPublicProject("failed"),
       { wrapper: Wrapper },
     );
@@ -153,9 +159,12 @@ it.each(["create", "delete", "move", "edit"])(
         });
       })
       .mockResolvedValue(current);
-    const { result } = renderHook(() => useGetTasks("initial"), {
-      wrapper: Wrapper,
-    });
+    const { result } = renderHook(
+      () => useGetTasks("initial", { scope: "board" }),
+      {
+        wrapper: Wrapper,
+      },
+    );
     await waitFor(() => expect(result.current.data).toEqual(stale));
     expect(queryClient.getQueryData(["tasks", "initial"])).toBeUndefined();
     act(() => {
@@ -175,7 +184,9 @@ it("does not restart a cancelled initial board after a queued local invalidation
         finish = resolve;
       }),
   );
-  renderHook(() => useGetTasks("cancelled"), { wrapper: Wrapper });
+  renderHook(() => useGetTasks("cancelled", { scope: "board" }), {
+    wrapper: Wrapper,
+  });
   await waitFor(() => expect(getTasks).toHaveBeenCalledOnce());
   void queryClient.invalidateQueries({ queryKey: ["tasks", "cancelled"] });
   await queryClient.cancelQueries({ queryKey: ["tasks", "cancelled"] });
@@ -190,7 +201,9 @@ it("keeps board refetches working after a passive cache reader mounts", async ()
   const updated = { ...previous, slug: "NEW" };
   getTasks.mockResolvedValueOnce(previous).mockResolvedValueOnce(updated);
 
-  renderHook(() => useGetTasks("active"), { wrapper: Wrapper });
+  renderHook(() => useGetTasks("active", { scope: "board" }), {
+    wrapper: Wrapper,
+  });
   await waitFor(() =>
     expect(queryClient.getQueryData(["tasks", "active"])).toEqual(previous),
   );
@@ -217,7 +230,9 @@ it("lets passive readers select a first page without caching a partial board", a
     });
   });
 
-  renderHook(() => useGetTasks("active"), { wrapper: Wrapper });
+  renderHook(() => useGetTasks("active", { scope: "board" }), {
+    wrapper: Wrapper,
+  });
   const reader = renderHook(() => useCachedProject((project) => project.slug), {
     wrapper: Wrapper,
   });
@@ -226,4 +241,45 @@ it("lets passive readers select a first page without caching a partial board", a
   expect(queryClient.getQueryData(["tasks", "active"])).toBeUndefined();
   act(() => complete(final));
   await waitFor(() => expect(reader.result.current).toBe("FINAL"));
+});
+
+it("keeps planned progress separate from the board's complete and in-flight reads", async () => {
+  const board = {
+    id: "active",
+    columns: [{ tasks: [{ id: "board-only" }] }],
+    plannedTasks: [],
+    archivedTasks: [],
+  };
+  const planned = {
+    id: "active",
+    columns: [],
+    plannedTasks: [{ id: "planned-only" }],
+    archivedTasks: [],
+  };
+  let finish!: () => void;
+  getTasks.mockImplementation(async (_id, _signal, onProgress, scope) => {
+    if (scope === "board") return board;
+    onProgress(planned);
+    await new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    return planned;
+  });
+  const { result } = renderHook(
+    () => ({
+      board: useGetTasks("active", { scope: "board" }),
+      planned: useGetTasks("active", { scope: "planned" }),
+    }),
+    { wrapper: Wrapper },
+  );
+  await waitFor(() => {
+    expect(result.current.board.data).toEqual(board);
+    expect(result.current.planned.data).toEqual(planned);
+  });
+  expect(
+    queryClient.getQueryData(["tasks", "active", "planned"]),
+  ).toBeUndefined();
+  act(() => finish());
+  await waitFor(() => expect(result.current.planned.isSuccess).toBe(true));
+  expect(queryClient.getQueryData(["tasks", "active"])).toEqual(board);
 });

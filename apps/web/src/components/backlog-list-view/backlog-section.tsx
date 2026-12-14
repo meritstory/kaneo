@@ -21,6 +21,8 @@ const BacklogSection = memo(function BacklogSection({
   showDropIndicator,
   onToggle,
   onAddTask,
+  emptyLabel,
+  disableDragDrop,
 }: {
   sectionId: string;
   title: string;
@@ -30,6 +32,8 @@ const BacklogSection = memo(function BacklogSection({
   showDropIndicator: boolean;
   onToggle: (sectionId: string) => void;
   onAddTask?: () => void;
+  emptyLabel: string;
+  disableDragDrop: boolean;
 }) {
   const { t } = useTranslation();
   const [animateExpand, setAnimateExpand] = useState(false);
@@ -113,20 +117,22 @@ const BacklogSection = memo(function BacklogSection({
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15, ease: EASE_OUT }}
                 >
-                  <BacklogTaskRow task={task} />
+                  <BacklogTaskRow
+                    task={task}
+                    disableDragDrop={disableDragDrop}
+                  />
                 </motion.div>
               ))}
             </AnimatePresence>
           </SortableContext>
 
           {tasks.length === 0 && (
-            <div className="py-6 px-4 text-center text-xs text-muted-foreground">
-              {t("tasks:backlog.noTasksInSection", {
-                section: t(`tasks:backlog.sections.${sectionId}`, {
-                  defaultValue: title,
-                }).toLowerCase(),
-              })}
-            </div>
+            <p
+              role="status"
+              className="py-6 px-4 text-center text-xs text-muted-foreground"
+            >
+              {emptyLabel}
+            </p>
           )}
         </div>
       )}

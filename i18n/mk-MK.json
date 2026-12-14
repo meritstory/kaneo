@@ -3638,6 +3638,10 @@
 				"archived": "Архивирано"
 			},
 			"noTasksInSection": "Нема {{section}} задачи",
+			"archiveSearch": "Пребарај архивирани задачи",
+			"plannedSearch": "Пребарај планирани задачи",
+			"loadError": "Задачите не можеа да се вчитаат",
+			"pagination": "Страница {{current}} од {{total}}",
 			"filters": {
 				"dueThisWeek": "Рок оваа недела",
 				"dueNextWeek": "Рок следна недела",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Напредок на списокот",
 			"projectBackground": "Позадина на проектот",
 			"layout": "Распоред",
+			"show": "Прикажи",
+			"tasks": "Само задачи",
+			"epics": "Само епови",
+			"everything": "Сè",
 			"includeSubtasks": "Вклучи подзадачи",
 			"useProjectDefault": "Користи ја стандардната поставка на проектот"
 		},

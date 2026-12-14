@@ -25,6 +25,7 @@ import {
 import CreateTaskModal from "@/components/shared/modals/create-task-modal";
 import TaskDetailsSheet from "@/components/task/task-details-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BoardViewContext } from "@/hooks/queries/task/use-cached-project";
 import { useGetTasks } from "@/hooks/queries/task/use-get-tasks";
 import { useBoardSort } from "@/hooks/use-board-sort";
 import { cn } from "@/lib/cn";
@@ -94,6 +95,7 @@ function RouteComponent() {
   const { t } = useTranslation();
   const { projectId, workspaceId } = Route.useParams();
   const { taskId, layout } = Route.useSearch();
+  const { session } = Route.useRouteContext();
   const navigate = useNavigate();
   const {
     data: project,
@@ -101,7 +103,7 @@ function RouteComponent() {
     isFetching: boardFetching,
     isSuccess: boardLoaded,
     refetch: retryBoard,
-  } = useGetTasks(projectId);
+  } = useGetTasks(projectId, { scope: "board" });
   const defaultView = useUserPreferencesStore((state) => state.viewMode);
   const viewMode = layout ?? defaultView;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -112,8 +114,11 @@ function RouteComponent() {
     projectId,
     workspaceId,
     scope: "board",
+    hierarchyUser: session?.user.id ?? null,
   });
   const { descriptionSearch, filters } = view;
+
+  const restrictCollection = filters.hierarchyEnabled && filters.hierarchyMode !== "everything";
 
   const handleCloseTaskSheet = useCallback(() => {
     navigate({
@@ -136,142 +141,148 @@ function RouteComponent() {
   }, [filters.filteredProject, sort]);
 
   return (
-    <ProjectLayout
-      projectId={projectId}
-      workspaceId={workspaceId}
-      activeView="board"
-      boardLayout={layout}
-      toolbar={
-        <ProjectToolbar
-          view={view}
-          display={
-            <>
-              <DisplaySection>
-                <LayoutSwitch
-                  workspaceId={workspaceId}
+    <BoardViewContext.Provider value>
+      <ProjectLayout
+        projectId={projectId}
+        workspaceId={workspaceId}
+        activeView="board"
+        boardLayout={layout}
+        toolbar={
+          <ProjectToolbar
+            view={view}
+            display={
+              <>
+                <DisplaySection>
+                  <LayoutSwitch
+                    workspaceId={workspaceId}
+                    projectId={projectId}
+                    currentRoute="board"
+                    currentView={viewMode}
+                  />
+                </DisplaySection>
+                <TaskDisplayOptions
                   projectId={projectId}
-                  currentRoute="board"
-                  currentView={viewMode}
+                  sort={sort}
+                  onSortChange={setSort}
+                  layout={viewMode === "board" ? "cards" : "rows"}
+                  showBackgroundSwitch={
+                    viewMode === "board" && !!project?.backgroundVersion
+                  }
                 />
-              </DisplaySection>
-              <TaskDisplayOptions
-                projectId={projectId}
-                sort={sort}
-                onSortChange={setSort}
-                layout={viewMode === "board" ? "cards" : "rows"}
-                showBackgroundSwitch={
-                  viewMode === "board" && !!project?.backgroundVersion
-                }
-              />
-            </>
+              </>
+            }
+          />
+        }
+        summary={
+          <TaskCount
+            shown={countColumnTasks(filters.filteredProject)}
+            total={countColumnTasks(project)}
+          />
+        }
+        filterBar={
+          <ActiveFiltersBar
+            subjects={view.subjects}
+            onClear={filters.clearFilters}
+            customFieldValues={filters.customFieldValues}
+          />
+        }
+      >
+        <PageTitle
+          title={
+            project
+              ? `${project.name} / ${viewMode === "board" ? t("tasks:view.board") : t("tasks:view.list")}`
+              : undefined
           }
         />
-      }
-      summary={
-        <TaskCount
-          shown={countColumnTasks(filters.filteredProject)}
-          total={countColumnTasks(project)}
-        />
-      }
-      filterBar={
-        <ActiveFiltersBar
-          subjects={view.subjects}
-          onClear={filters.clearFilters}
-          customFieldValues={filters.customFieldValues}
-        />
-      }
-    >
-      <PageTitle
-        title={
-          project
-            ? `${project.name} / ${viewMode === "board" ? t("tasks:view.board") : t("tasks:view.list")}`
-            : undefined
-        }
-      />
-      <div className="relative flex flex-col h-full min-h-0 overflow-hidden">
-        {descriptionSearch.isLoading && (
-          <p role="status" className="px-4 py-2 text-sm text-muted-foreground">
-            {t("tasks:descriptionSearchLoading")}
-          </p>
-        )}
-        {descriptionSearch.isError && (
-          <p role="alert" className="px-4 py-2 text-sm text-destructive">
-            {t("tasks:descriptionSearchError")}{" "}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => void descriptionSearch.retry()}
+        <div className="relative flex flex-col h-full min-h-0 overflow-hidden">
+          {descriptionSearch.isLoading && (
+            <p
+              role="status"
+              className="px-4 py-2 text-sm text-muted-foreground"
             >
-              {t("tasks:descriptionRetry")}
-            </button>
-          </p>
-        )}
+              {t("tasks:descriptionSearchLoading")}
+            </p>
+          )}
+          {descriptionSearch.isError && (
+            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+              {t("tasks:descriptionSearchError")}{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void descriptionSearch.retry()}
+              >
+                {t("tasks:descriptionRetry")}
+              </button>
+            </p>
+          )}
 
-        {boardError && sortedProject ? (
-          <BoardRefreshError
-            isRetrying={boardFetching}
-            onRetry={() => void retryBoard()}
-          />
-        ) : null}
-        <div
-          className={cn("flex h-full flex-1 overflow-hidden", {
-            "bg-background": !background,
-          })}
-        >
-          {sortedProject ? (
-            viewMode === "board" ? (
-              <KanbanBoard
-                key={projectId}
-                project={sortedProject}
-                completeProject={project}
-                disableCollectionActions={boardFetching || boardError}
-                disableDragDrop={
-                  (boardFetching && !boardLoaded) ||
-                  boardError ||
-                  (sort.field !== "position" &&
-                    sort.field !== "number" &&
-                    sort.field !== "priority")
-                }
-                sortedByNumber={sort.field === "number"}
-                sortedByPriority={sort.field === "priority"}
-              />
-            ) : (
-              <ListView
-                key={projectId}
-                project={sortedProject}
-                subtaskSource={filters.subtaskSource}
-                completeProject={project}
-                disableCollectionActions={boardFetching || boardError}
-                disableDragDrop={
-                  (boardFetching && !boardLoaded) ||
-                  boardError ||
-                  sort.field !== "position"
-                }
-              />
-            )
-          ) : boardError ? (
-            <BoardLoadError
+          {boardError && sortedProject ? (
+            <BoardRefreshError
               isRetrying={boardFetching}
               onRetry={() => void retryBoard()}
             />
-          ) : (
-            <BoardSkeleton />
-          )}
+          ) : null}
+          <div
+            className={cn("flex h-full flex-1 overflow-hidden", {
+              "bg-background": !background,
+            })}
+          >
+            {sortedProject ? (
+              viewMode === "board" ? (
+                <KanbanBoard
+                  key={filters.hierarchyEnabled ? `${projectId}:${filters.hierarchyMode}` : projectId}
+                  project={sortedProject}
+                  completeProject={restrictCollection ? sortedProject : project}
+                  disableCollectionActions={boardFetching || boardError}
+                  disableDragDrop={
+                    (boardFetching && !boardLoaded) ||
+                    boardError ||
+                    (sort.field !== "position" &&
+                      sort.field !== "number" &&
+                      sort.field !== "priority")
+                  }
+                  sortedByNumber={sort.field === "number"}
+                  sortedByPriority={sort.field === "priority"}
+                />
+              ) : (
+                <ListView
+                  key={filters.hierarchyEnabled ? `${projectId}:${filters.hierarchyMode}` : projectId}
+                  project={sortedProject}
+                  subtaskSource={filters.subtaskSource}
+                  archiveVisibleOnly={restrictCollection}
+                  completeProject={project}
+                  disableCollectionActions={boardFetching || boardError}
+                  disableDragDrop={
+                    (boardFetching && !boardLoaded) ||
+                    boardError ||
+                    sort.field !== "position"
+                  }
+                />
+              )
+            ) : boardError ? (
+              <BoardLoadError
+                isRetrying={boardFetching}
+                onRetry={() => void retryBoard()}
+              />
+            ) : (
+              <BoardSkeleton />
+            )}
+          </div>
+
+          <CreateTaskModal
+            open={isTaskModalOpen}
+            projectId={projectId}
+            onClose={() => setIsTaskModalOpen(false)}
+          />
+
+          <TaskDetailsSheet
+            taskId={taskId}
+            projectId={projectId}
+            workspaceId={workspaceId}
+            onClose={handleCloseTaskSheet}
+          />
         </div>
-
-        <CreateTaskModal
-          open={isTaskModalOpen}
-          projectId={projectId}
-          onClose={() => setIsTaskModalOpen(false)}
-        />
-
-        <TaskDetailsSheet
-          taskId={taskId}
-          projectId={projectId}
-          workspaceId={workspaceId}
-          onClose={handleCloseTaskSheet}
-        />
-      </div>
-    </ProjectLayout>
+      </ProjectLayout>
+    </BoardViewContext.Provider>
   );
 }

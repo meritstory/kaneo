@@ -42,6 +42,7 @@ type Task = {
   assigneeImage?: string | null;
   projectId: string;
   columnId?: string | null;
+  issueHierarchy?: "task" | "epic" | "subtask";
   isSubtask?: boolean;
   subtaskCounts?: { completed: number; total: number };
   labels?: TaskLabel[];

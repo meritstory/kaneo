@@ -3638,6 +3638,10 @@
 				"archived": "संग्रहित"
 			},
 			"noTasksInSection": "कोई {{section}} कार्य नहीं",
+			"archiveSearch": "संग्रहीत कार्य खोजें",
+			"plannedSearch": "नियोजित कार्य खोजें",
+			"loadError": "कार्य लोड नहीं हो सके",
+			"pagination": "पृष्ठ {{current}} / {{total}}",
 			"filters": {
 				"dueThisWeek": "इस सप्ताह देय",
 				"dueNextWeek": "अगले सप्ताह देय",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "चेकलिस्ट प्रगति",
 			"projectBackground": "प्रोजेक्ट पृष्ठभूमि",
 			"layout": "लेआउट",
+			"show": "दिखाएँ",
+			"tasks": "केवल कार्य",
+			"epics": "केवल एपिक",
+			"everything": "सभी",
 			"includeSubtasks": "उपकार्य शामिल करें",
 			"useProjectDefault": "प्रोजेक्ट का डिफ़ॉल्ट इस्तेमाल करें"
 		},

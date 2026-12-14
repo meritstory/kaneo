@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import reorderCustomFields from "@/fetchers/custom-field/reorder-custom-field";
+import { invalidateProjectStructure } from "@/lib/invalidate-project-structure";
 
 export function useReorderCustomFields() {
   const queryClient = useQueryClient();
@@ -12,6 +13,7 @@ export function useReorderCustomFields() {
       projectId: string;
       fields: Array<{ id: string; position: number }>;
     }) => reorderCustomFields(projectId, fields),
-    onSuccess: () => queryClient.invalidateQueries({ refetchType: "all" }),
+    onSuccess: (_fields, { projectId }) =>
+      invalidateProjectStructure(queryClient, projectId),
   });
 }

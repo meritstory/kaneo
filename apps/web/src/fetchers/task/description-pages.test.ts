@@ -106,12 +106,14 @@ describe("deferred descriptions", () => {
     matchRequest
       .mockResolvedValueOnce(Response.json({ ids: ["a"], nextCursor: "a" }))
       .mockResolvedValueOnce(Response.json({ ids: ["b"], nextCursor: null }));
-    expect(await getDescriptionMatches("project", "text", signal)).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(
+      await getDescriptionMatches("project", "text", signal, "planned"),
+    ).toEqual(["a", "b"]);
     expect(matchRequest.mock.calls[1]).toEqual([
-      { param: { projectId: "project" }, query: { query: "text", after: "a" } },
+      {
+        param: { projectId: "project" },
+        query: { query: "text", after: "a", scope: "planned" },
+      },
       { init: { signal } },
     ]);
     matchRequest

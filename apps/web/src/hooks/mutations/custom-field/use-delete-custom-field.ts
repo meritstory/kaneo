@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import deleteCustomField from "@/fetchers/custom-field/delete-custom-field";
+import { invalidateProjectStructure } from "@/lib/invalidate-project-structure";
 
 function useDeleteCustomField(projectId: string) {
   const queryClient = useQueryClient();
@@ -15,7 +16,7 @@ function useDeleteCustomField(projectId: string) {
         },
       );
 
-      void queryClient.invalidateQueries({ refetchType: "all" });
+      void invalidateProjectStructure(queryClient, projectId);
     },
   });
 }

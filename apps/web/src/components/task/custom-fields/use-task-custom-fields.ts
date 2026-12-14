@@ -5,6 +5,7 @@ import useSetCustomFieldValue from "@/hooks/mutations/custom-field/use-set-custo
 import useGetCustomFieldValuesByTask from "@/hooks/queries/custom-field/use-get-custom-field-values-by-task";
 import useGetCustomFieldsByProject from "@/hooks/queries/custom-field/use-get-custom-fields-by-project";
 import { useWorkspacePermission } from "@/hooks/use-workspace-permission";
+import { isHierarchyField } from "@/lib/task-filters/issue-hierarchy";
 import { toast } from "@/lib/toast";
 
 type StoredValue = { fieldId: string; value: string | null };
@@ -60,6 +61,7 @@ export function useTaskCustomFields(taskId: string, projectId: string) {
       await setCustomFieldValue({
         taskId,
         fieldId: field.id,
+        hierarchyChanged: isHierarchyField(field),
         value,
         projectId,
       });

@@ -3638,6 +3638,10 @@
 				"archived": "Arxivlənmiş"
 			},
 			"noTasksInSection": "{{section}} bölməsində tapşırıq yoxdur",
+			"archiveSearch": "Arxivləşdirilmiş tapşırıqları axtar",
+			"plannedSearch": "Planlaşdırılmış tapşırıqları axtar",
+			"loadError": "Tapşırıqları yükləmək mümkün olmadı",
+			"pagination": "Səhifə {{current}} / {{total}}",
 			"filters": {
 				"dueThisWeek": "Son tarixi bu həftə olan",
 				"dueNextWeek": "Son tarixi gələn həftə olan",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Yoxlama siyahısının gedişatı",
 			"projectBackground": "Layihə fonu",
 			"layout": "Düzən",
+			"show": "Göstər",
+			"tasks": "Yalnız tapşırıqlar",
+			"epics": "Yalnız epiklər",
+			"everything": "Hamısı",
 			"includeSubtasks": "Alt tapşırıqları daxil et",
 			"useProjectDefault": "Layihənin standart ayarından istifadə et"
 		},

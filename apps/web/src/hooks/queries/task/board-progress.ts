@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from "react";
-import type getTasks from "@/fetchers/task/get-tasks";
+import type { TaskCollection } from "@/fetchers/task/get-tasks";
 
-type Board = Awaited<ReturnType<typeof getTasks>>;
-
-const progress = new Map<string, Board>();
+const progress = new Map<string, TaskCollection>();
 const listeners = new Set<() => void>();
 
-export function setBoardProgress(projectId: string, board: Board | undefined) {
-  if (board) progress.set(projectId, board);
-  else if (!progress.delete(projectId)) return;
+export function setBoardProgress(
+  key: string,
+  board: TaskCollection | undefined,
+) {
+  if (board) progress.set(key, board);
+  else if (!progress.delete(key)) return;
   for (const listener of listeners) listener();
 }
 
@@ -17,6 +18,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useBoardProgress(projectId: string) {
-  return useSyncExternalStore(subscribe, () => progress.get(projectId));
+export function useBoardProgress(key: string) {
+  return useSyncExternalStore(subscribe, () => progress.get(key));
 }

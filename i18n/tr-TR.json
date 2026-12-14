@@ -3638,6 +3638,10 @@
 				"archived": "Arşivlendi"
 			},
 			"noTasksInSection": "{{section}} talebi yok",
+			"archiveSearch": "Arşivlenen görevleri ara",
+			"plannedSearch": "Planlanan görevleri ara",
+			"loadError": "Görevler yüklenemedi",
+			"pagination": "Sayfa {{current}} / {{total}}",
 			"filters": {
 				"dueThisWeek": "Bu hafta bitiyor",
 				"dueNextWeek": "Önümüzdeki hafta bitiyor",
@@ -3890,6 +3894,10 @@
 			"checklistProgress": "Kontrol listesi ilerlemesi",
 			"projectBackground": "Proje arka planı",
 			"layout": "Düzen",
+			"show": "Göster",
+			"tasks": "Yalnızca görevler",
+			"epics": "Yalnızca epikler",
+			"everything": "Tümü",
 			"includeSubtasks": "Alt görevleri dahil et",
 			"useProjectDefault": "Proje varsayılanını kullan"
 		},

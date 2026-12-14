@@ -35,7 +35,17 @@ export function viewLocation(
     return {
       to: PROJECT_ROUTE_PATHS.backlog,
       params: { workspaceId, projectId },
-      search: currentView === "backlog" ? undefined : { returnTo: currentView },
+      // Entering Backlog (including a project switch) starts on Planned.
+      // Explicitly clear fields that same-page task sheet links retain.
+      search:
+        currentView === "backlog"
+          ? undefined
+          : {
+              returnTo: currentView,
+              section: undefined,
+              page: undefined,
+              q: undefined,
+            },
     };
   }
   if (route === "board" && layout) {

@@ -3696,6 +3696,10 @@
 				"archived": "Archivé"
 			},
 			"noTasksInSection": "Aucune tâche {{section}}",
+			"archiveSearch": "Rechercher des tâches archivées",
+			"plannedSearch": "Rechercher des tâches planifiées",
+			"loadError": "Impossible de charger les tâches",
+			"pagination": "Page {{current}} sur {{total}}",
 			"filters": {
 				"dueThisWeek": "Échéance cette semaine",
 				"dueNextWeek": "Échéance la semaine prochaine",
@@ -3959,6 +3963,10 @@
 			"checklistProgress": "Progression de la liste",
 			"projectBackground": "Arrière-plan du projet",
 			"layout": "Disposition",
+			"show": "Afficher",
+			"tasks": "Tâches uniquement",
+			"epics": "Épopées uniquement",
+			"everything": "Tout",
 			"includeSubtasks": "Inclure les sous-tâches",
 			"useProjectDefault": "Utiliser le réglage par défaut du projet"
 		},

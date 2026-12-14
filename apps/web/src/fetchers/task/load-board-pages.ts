@@ -17,8 +17,23 @@ export async function loadBoardPages<T extends ProjectWithTasks>(
   signal?: AbortSignal,
   onProgress?: (board: T) => void,
 ): Promise<T> {
+  return (await loadTaskPages(load, { signal, onProgress })).project;
+}
+
+export async function loadTaskPages<T extends ProjectWithTasks>(
+  load: (page: number, relatedPage?: number) => Promise<BoardPage<T>>,
+  {
+    signal,
+    onProgress,
+    page: singlePage,
+  }: {
+    signal?: AbortSignal;
+    onProgress?: (board: T) => void;
+    page?: number;
+  },
+) {
   signal?.throwIfAborted();
-  const first = await load(1);
+  const first = await load(singlePage ?? 1);
   const result = first.data;
   const columns = new Map(result.columns.map((column) => [column.id, column]));
   const seen = new Map(
@@ -73,6 +88,9 @@ export async function loadBoardPages<T extends ProjectWithTasks>(
   ) => {
     for (const task of tasks) {
       if (!seen.has(task.id)) {
+        // A live edit can shift an offset page between related requests.
+        // Only enrich the original task IDs on a single-page read.
+        if (singlePage) continue;
         seen.set(task.id, task);
         target.push(task);
         progressWeight +=
@@ -113,8 +131,12 @@ export async function loadBoardPages<T extends ProjectWithTasks>(
       reportProgress();
     }
   };
-  await loadRelated(1, first);
-  for (let page = 2; page <= first.pagination.totalPages; page++) {
+  await loadRelated(singlePage ?? 1, first);
+  for (
+    let page = 2;
+    !singlePage && page <= first.pagination.totalPages;
+    page++
+  ) {
     signal?.throwIfAborted();
     const next = await load(page);
     merge(next);
@@ -126,5 +148,5 @@ export async function loadBoardPages<T extends ProjectWithTasks>(
   );
   signal?.throwIfAborted();
   reportProgress(true);
-  return result;
+  return { project: result, total: first.pagination.total };
 }

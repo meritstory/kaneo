@@ -1,4 +1,5 @@
 import { ChevronsUpDown } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,10 @@ export default function TaskCrumbSelect({
   onSelectTask,
 }: TaskCrumbSelectProps) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const { data: project } = useGetTasks(projectId, {
+    scope: "all",
+    enabled: open,
     refetchOnMount: false,
   });
   const tasks = [
@@ -36,7 +40,7 @@ export default function TaskCrumbSelect({
   ];
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
           <Button

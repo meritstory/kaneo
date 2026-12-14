@@ -30,7 +30,12 @@ it("serves a plugin layout from its own route", () => {
   expect(viewLocation("backlog", "w", "p")).toEqual({
     to: "/dashboard/workspace/$workspaceId/project/$projectId/backlog",
     params: { workspaceId: "w", projectId: "p" },
-    search: { returnTo: undefined },
+    search: {
+      returnTo: undefined,
+      section: undefined,
+      page: undefined,
+      q: undefined,
+    },
   });
 });
 

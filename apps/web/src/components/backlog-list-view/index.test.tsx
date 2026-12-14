@@ -125,9 +125,6 @@ const project: ProjectWithTasks = {
   archivedTasks: makeTasks("archived", 3),
 };
 
-const totalTaskCount =
-  project.plannedTasks.length + project.archivedTasks.length;
-
 beforeEach(() => {
   useBacklogBulkSelectionStore.setState(
     useBacklogBulkSelectionStore.getInitialState(),
@@ -140,38 +137,39 @@ afterEach(() => {
 });
 
 describe("backlog row lifecycle", () => {
-  it("mounts each row once and preserves the other section when collapsing and expanding", () => {
-    render(<BacklogListView project={project} />, {
+  it("shows planned tasks by default and clears hidden selection when changing section or page", () => {
+    const { rerender } = render(<BacklogListView project={project} />, {
       wrapper: Providers,
     });
-    expect(mountRow).toHaveBeenCalledTimes(totalTaskCount);
-    expect(unmountRow).not.toHaveBeenCalled();
+    const selection = useBacklogBulkSelectionStore.getState;
+    expect(screen.queryByLabelText("archived-0")).not.toBeInTheDocument();
+    act(() => selection().selectAll());
+    expect([...selection().selectedTaskIds]).toEqual([
+      "planned-0",
+      "planned-1",
+    ]);
 
-    const archivedRow = screen.getByLabelText("archived-0");
-    fireEvent.change(archivedRow, { target: { value: "Local row state" } });
-    mountRow.mockClear();
-    const plannedToggle = screen.getByRole("button", {
-      name: /tasks:backlog.sections.planned/,
+    rerender(<BacklogListView project={project} section="archived" />);
+    expect(screen.queryByLabelText("planned-0")).not.toBeInTheDocument();
+    expect(selection().selectedTaskIds.size).toBe(0);
+    act(() => {
+      selection().selectAll();
+      selection().setFocusedTask("archived-0");
     });
-    fireEvent.click(plannedToggle);
-
-    expect(plannedToggle).toHaveAttribute("aria-expanded", "false");
-    expect(mountRow).not.toHaveBeenCalled();
-    expect(unmountRow).toHaveBeenCalledTimes(project.plannedTasks.length);
-    expect(screen.getByLabelText("archived-0")).toBe(archivedRow);
-    expect(archivedRow).toHaveValue("Local row state");
-    expect(useBacklogBulkSelectionStore.getState().availableTaskIds).toEqual(
+    expect([...selection().selectedTaskIds]).toEqual(
       project.archivedTasks.map((task) => task.id),
     );
-
-    fireEvent.click(plannedToggle);
-    expect(plannedToggle).toHaveAttribute("aria-expanded", "true");
-    expect(mountRow).toHaveBeenCalledTimes(project.plannedTasks.length);
-    expect(unmountRow).toHaveBeenCalledTimes(project.plannedTasks.length);
-    expect(archivedRow).toHaveValue("Local row state");
-    expect(
-      useBacklogBulkSelectionStore.getState().availableTaskIds,
-    ).toHaveLength(totalTaskCount);
+    const nextTask = { ...project.archivedTasks[0], id: "next-page" };
+    rerender(
+      <BacklogListView
+        section="archived"
+        project={{ ...project, archivedTasks: [nextTask] }}
+      />,
+    );
+    expect(selection().focusedTaskId).toBeNull();
+    expect(selection().selectedTaskIds.size).toBe(0);
+    act(() => selection().selectAll());
+    expect([...selection().selectedTaskIds]).toEqual(["next-page"]);
   });
 
   it("keeps collapsed sections after the backlog unmounts", () => {
@@ -186,9 +184,6 @@ describe("backlog row lifecycle", () => {
 
     render(<BacklogListView project={project} />, { wrapper: Providers });
     expect(plannedToggle()).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.getByRole("button", { name: /tasks:backlog.sections.archived/ }),
-    ).toHaveAttribute("aria-expanded", "true");
   });
 
   it("does not render the list again on selection or keyboard focus changes", () => {
@@ -240,7 +235,7 @@ describe("backlog row lifecycle", () => {
     const { rerender } = render(<BacklogListView project={project} />, {
       wrapper: Providers,
     });
-    const archivedRow = screen.getByLabelText("archived-0");
+    const plannedRow = screen.getByLabelText("planned-0");
     mountRow.mockClear();
     fireEvent.click(
       screen.getByRole("button", { name: "tasks:backlog.addTask" }),
@@ -248,10 +243,10 @@ describe("backlog row lifecycle", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("planned");
     rerender(
       <BacklogListView
-        project={{ ...project, archivedTasks: [...project.archivedTasks] }}
+        project={{ ...project, plannedTasks: [...project.plannedTasks] }}
       />,
     );
-    expect(screen.getByLabelText("archived-0")).toBe(archivedRow);
+    expect(screen.getByLabelText("planned-0")).toBe(plannedRow);
     expect(mountRow).not.toHaveBeenCalled();
     expect(unmountRow).not.toHaveBeenCalled();
   });
@@ -304,15 +299,10 @@ it("sends only position changes when reordering around a hidden backlog task", (
   expect(moved?.project.plannedTasks[0]).toBe(hidden);
 });
 
-it("rolls back an optimistic backlog status change", () => {
-  const task = project.plannedTasks[0];
-  const moved = moveBacklogTask(project, task.id, "archived");
-  expect(moved?.tasks).toEqual([
-    { id: task.id, position: 3, status: "archived" },
-  ]);
-  expect(
-    moved && rollbackBoardReorder(moved.project, project, moved.tasks),
-  ).toEqual(project);
+it("never reorders an archive page or uses it as a drop target", () => {
+  expect(moveBacklogTask(project, "archived-0", "archived-2")).toBeNull();
+  expect(moveBacklogTask(project, "planned-0", "archived")).toBeNull();
+  expect(moveBacklogTask(project, "planned-0", "archived-0")).toBeNull();
 });
 
 it.each([null, 2_147_483_646, 2_147_483_647])(
@@ -342,22 +332,18 @@ it("keeps the original order of tied positions when rolling back a backlog move"
   const tied = { ...task, position: moving.position };
   const current = { ...project, plannedTasks: [moving, tied] };
 
-  const moved = moveBacklogTask(current, moving.id, "archived");
+  const moved = moveBacklogTask(current, moving.id, tied.id);
   expect(
     moved && rollbackBoardReorder(moved.project, current, moved.tasks),
   ).toEqual(current);
 });
 
-it("restores a negative legacy position after a cross-section move rolls back", () => {
-  const moving = project.plannedTasks[0];
-  const target = { ...project.archivedTasks[0], position: -1 };
-  const current = { ...project, archivedTasks: [target] };
-
-  const moved = moveBacklogTask(current, moving.id, "archived");
-  expect(moved?.tasks).toEqual([
-    { id: target.id, position: 0 },
-    { id: moving.id, position: 1, status: "archived" },
-  ]);
+it("restores a negative legacy position after a planned move rolls back", () => {
+  const [moving, other] = project.plannedTasks;
+  const target = { ...other, position: -1 };
+  const current = { ...project, plannedTasks: [target, moving] };
+  const moved = moveBacklogTask(current, moving.id, target.id);
+  expect(moved?.tasks).toEqual([{ id: target.id, position: 1 }]);
   expect(
     moved && rollbackBoardReorder(moved.project, current, moved.tasks),
   ).toEqual(current);

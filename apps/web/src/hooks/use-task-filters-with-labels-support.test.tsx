@@ -39,6 +39,30 @@ describe("useTaskFiltersWithLabelsSupport", () => {
     window.localStorage.clear();
   });
 
+  it("shares the project hierarchy choice and ignores the legacy subtask setting", async () => {
+    window.localStorage.setItem("kaneo:include-subtasks:p", "false");
+    const rows = [
+      { id: "story", issueHierarchy: "task", isSubtask: true },
+      { id: "epic", issueHierarchy: "epic" },
+      { id: "child", issueHierarchy: "subtask", isSubtask: true },
+    ] as Task[];
+    const project = { columns: [{ tasks: rows }], plannedTasks: rows, archivedTasks: [] } as unknown as ProjectWithTasks;
+    const useView = (id: string, user = "user-a") => useTaskFiltersWithLabelsSupport(project, id, undefined, undefined, undefined, false, true, user);
+    const board = renderHook(() => useView("p"), { wrapper: createWrapper() });
+    await waitFor(() => expect(board.result.current?.filteredProject?.columns[0].tasks).toEqual([rows[0]]));
+    expect(board.result.current.subtaskSource?.columns[0].tasks).toEqual([rows[0]]);
+    act(() => board.result.current.setHierarchyMode("epics"));
+    board.unmount();
+    const planned = renderHook(({ id, user }) => useView(id, user), { initialProps: { id: "p", user: "user-a" }, wrapper: createWrapper() });
+    expect(planned.result.current.filteredProject?.plannedTasks).toEqual([rows[1]]);
+    act(() => planned.result.current.setHierarchyMode("everything"));
+    expect(planned.result.current.filteredProject?.plannedTasks).toEqual(rows);
+    planned.rerender({ id: "p", user: "user-b" });
+    expect(planned.result.current.filteredProject?.plannedTasks).toEqual([rows[0]]);
+    planned.rerender({ id: "other", user: "user-a" });
+    expect(planned.result.current.filteredProject?.plannedTasks).toEqual([rows[0]]);
+  });
+
   it("restores persisted label filters from storage and matches tasks from project data", async () => {
     window.localStorage.setItem(
       storageKey,

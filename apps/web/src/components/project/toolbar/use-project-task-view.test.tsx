@@ -17,7 +17,7 @@ vi.mock("@/hooks/queries/task/use-description-matches", () => ({
 }));
 vi.mock("@/hooks/use-task-filters-with-labels-support", () => ({
   useTaskFiltersWithLabelsSupport: () => ({
-    includeSubtasks: state.includeSubtasks,
+    matchesDisplay: (task: Task) => state.includeSubtasks || !task.isSubtask,
     filters: { priority: ["high"] },
     filteredProject: null,
     toggleFilter: vi.fn(),

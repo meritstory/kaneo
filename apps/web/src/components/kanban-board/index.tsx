@@ -88,7 +88,7 @@ function KanbanBoard({
       const allTaskIds = project.columns.flatMap((column) =>
         column.tasks.map((task) => task.id),
       );
-      setAvailableTasks(allTaskIds);
+      setAvailableTasks(allTaskIds, project.issueTypeHierarchy);
     }
   }, [project, setAvailableTasks]);
 

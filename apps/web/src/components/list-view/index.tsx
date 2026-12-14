@@ -46,6 +46,7 @@ type ListViewProps = {
   /** Where nested subtasks are looked up; defaults to `project`. */
   subtaskSource?: ProjectWithTasks | null;
   completeProject?: ProjectWithTasks;
+  archiveVisibleOnly?: boolean;
   disableDragDrop?: boolean;
   disableCollectionActions?: boolean;
 };
@@ -54,6 +55,7 @@ function ListView({
   project,
   subtaskSource,
   completeProject = project,
+  archiveVisibleOnly = false,
   disableDragDrop = false,
   disableCollectionActions = false,
 }: ListViewProps) {
@@ -77,7 +79,7 @@ function ListView({
   const [activeColumn, setActiveColumn] = useState<string | null>(null);
   const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
   const [columnToArchive, setColumnToArchive] = useState<string | null>(null);
-  const archiveColumn = completeProject.columns.find(
+  const archiveColumn = (archiveVisibleOnly ? project : completeProject).columns.find(
     (column) => column.id === columnToArchive,
   );
 
@@ -173,7 +175,7 @@ function ListView({
       const visibleTaskIds = project.columns
         .filter((column) => isExpanded(column.id))
         .flatMap(shownTaskIds);
-      setAvailableTasks([...new Set(visibleTaskIds)]);
+      setAvailableTasks([...new Set(visibleTaskIds)], project.issueTypeHierarchy);
     }
   }, [project, isExpanded, setAvailableTasks, shownTaskIds]);
 

@@ -4,12 +4,23 @@ import useGetCustomFieldFilterValues from "@/hooks/queries/custom-field/use-get-
 import useGetCustomFieldsByProject from "@/hooks/queries/custom-field/use-get-custom-fields-by-project";
 import useGetLabelsByWorkspace from "@/hooks/queries/label/use-get-labels-by-workspace";
 import { useGetActiveWorkspaceUsers } from "@/hooks/queries/workspace-users/use-get-active-workspace-users";
+import type { FilterLabel } from "@/lib/task-filters/label-groups";
 
-export type TaskFilterOptions = ReturnType<typeof useTaskFilterOptions>;
+export interface TaskFilterOptions {
+  labels: FilterLabel[];
+  members: Array<{
+    userId: string;
+    user?: { name?: string | null; image?: string | null } | null;
+  }>;
+  customFields: Array<
+    Pick<CustomFieldDefinition, "id" | "name" | "type" | "options">
+  >;
+  usedCustomFieldValues: Record<string, string[]>;
+}
 
 export function useTaskFilterOptions(projectId: string, workspaceId: string) {
   const { data: users } = useGetActiveWorkspaceUsers(workspaceId);
-  const { data: labels = [] } = useGetLabelsByWorkspace(workspaceId);
+  const labelQuery = useGetLabelsByWorkspace(workspaceId);
   const { data: rawCustomFields = [] } = useGetCustomFieldsByProject(projectId);
   const { data: filterValues = [] } = useGetCustomFieldFilterValues(projectId);
 
@@ -33,7 +44,8 @@ export function useTaskFilterOptions(projectId: string, workspaceId: string) {
 
   return {
     members: users?.members ?? [],
-    labels,
+    labels: labelQuery.data ?? [],
+    labelQuery,
     customFields,
     usedCustomFieldValues,
   };

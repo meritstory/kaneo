@@ -1,3 +1,8 @@
+import {
+  matchesHierarchy,
+  parseHierarchyMode,
+  type HierarchyMode,
+} from "@/lib/task-filters/issue-hierarchy";
 import { useCallback, useMemo } from "react";
 import type { BoardFilters } from "@/lib/task-filters/board-filters";
 import { countActiveFilters } from "@/lib/task-filters/count-active-filters";
@@ -84,6 +89,9 @@ export function useTaskFiltersWithLabelsSupport(
   textQuery?: string,
   descriptionMatches?: ReadonlySet<string>,
   ignore: ReadonlyArray<keyof BoardFilters> = NO_IGNORED_FILTERS,
+  serverFiltered = false,
+  hierarchyEnabled = false,
+  hierarchyUser?: string | null,
 ) {
   const [includeSubtasksOverride, setIncludeSubtasks] = useStoredState<
     boolean | null
@@ -94,6 +102,18 @@ export function useTaskFiltersWithLabelsSupport(
   );
   const includeSubtasks =
     includeSubtasksOverride ?? project?.includeSubtasks ?? true;
+  const [hierarchyMode, setHierarchyMode] = useStoredState<HierarchyMode>(
+    projectId && hierarchyUser ? `kaneo:issue-hierarchy:${hierarchyUser}:${projectId}` : null,
+    parseHierarchyMode,
+    "tasks",
+  );
+  const matchesDisplay = useCallback(
+    (task: Task) =>
+      hierarchyEnabled
+        ? matchesHierarchy(task, hierarchyMode)
+        : includeSubtasks || !task.isSubtask,
+    [hierarchyEnabled, hierarchyMode, includeSubtasks],
+  );
   const weekStartsOn = useUserPreferencesStore((state) => state.weekStartsOn);
   const [filters, setFilters] = useStoredState(
     projectId ? `kaneo:board-filters:${projectId}` : null,
@@ -136,7 +156,7 @@ export function useTaskFiltersWithLabelsSupport(
     [labels, effectiveFilters.labels],
   );
   const customFieldValues = useGetCachedCustomFieldValues(
-    effectiveFilters.customFields ? projectId : undefined,
+    !serverFiltered && effectiveFilters.customFields ? projectId : undefined,
   );
   const { getValuesForTask, hasData } = customFieldValues;
 
@@ -169,8 +189,8 @@ export function useTaskFiltersWithLabelsSupport(
   const createMatcher = useCallback(() => {
     const matchesFilters = createFilterMatcher();
     return (task: Task) =>
-      (includeSubtasks || !task.isSubtask) && matchesFilters(task);
-  }, [createFilterMatcher, includeSubtasks]);
+      matchesDisplay(task) && matchesFilters(task);
+  }, [createFilterMatcher, matchesDisplay]);
 
   const filterTasks = useCallback(
     (tasks: Task[]): Task[] => tasks.filter(createMatcher()),
@@ -186,10 +206,10 @@ export function useTaskFiltersWithLabelsSupport(
   // under their parents, filtered like every other task.
   const subtaskSource = useMemo(
     () =>
-      includeSubtasks || !project
+      hierarchyEnabled || includeSubtasks || !project
         ? filteredProject
         : filterProjectTasks(project, createFilterMatcher()),
-    [includeSubtasks, project, filteredProject, createFilterMatcher],
+    [hierarchyEnabled, includeSubtasks, project, filteredProject, createFilterMatcher],
   );
 
   const activeFilterCount = countActiveFilters(effectiveFilters);
@@ -284,6 +304,10 @@ export function useTaskFiltersWithLabelsSupport(
   };
 
   return {
+    hierarchyEnabled,
+    hierarchyMode,
+    setHierarchyMode,
+    matchesDisplay,
     includeSubtasks,
     hasIncludeSubtasksOverride: includeSubtasksOverride !== null,
     setIncludeSubtasks,

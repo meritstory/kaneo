@@ -13,6 +13,7 @@ import { patchBoardTask } from "@/lib/patch-board-task";
 import { isPerTaskRelationQuery } from "@/lib/relation-query-keys";
 import { invalidateTaskRelations } from "@/lib/invalidate-task-relations";
 import type { ProjectWithTasks } from "@/types/project";
+import { isSecondaryTaskCollection } from "@/lib/task-collection-key";
 import {
   hasSyncTaskSample,
   patchSyncTaskTitles,
@@ -226,6 +227,20 @@ export function createProjectMessageHandler({
       void invalidateTaskRelations(queryClient, message.taskId);
     }
 
+    // A task event can move a row across archive pages, search results, or the
+    // planned/board boundary. Reconcile active server-filtered collections as
+    // a batch instead of applying the board's per-card patch to them.
+    if (
+      (message.taskId || message.type === "TASKS_REORDERED") &&
+      message.type !== "COMMENT_UPDATED" &&
+      queryClient.getQueryCache().findAll({
+        queryKey: ["tasks", projectId],
+        type: "active",
+        predicate: isSecondaryTaskCollection,
+      }).length
+    )
+      reconcileBurst();
+
     const boardIsLoading =
       queryClient.getQueryState(["tasks", projectId])?.fetchStatus ===
       "fetching";
@@ -305,9 +320,12 @@ export function createProjectMessageHandler({
           queryKey: ["tasks", projectId],
         });
       }
+      const reordered = applyBoardReorder(board, message.tasks);
       queryClient.setQueryData(
         ["tasks", projectId],
-        applyBoardReorder(board, message.tasks),
+        reordered.plannedTasks.length || reordered.archivedTasks.length
+          ? { ...reordered, plannedTasks: [], archivedTasks: [] }
+          : reordered,
       );
       return;
     }
@@ -329,6 +347,13 @@ export function createProjectMessageHandler({
         void queryClient.invalidateQueries({
           queryKey: ["tasks", projectId],
         });
+      } else if (
+        (message.type === "TASK_CREATED" || message.type === "TASK_MOVED" || message.type === "TASK_DELETED") &&
+        queryClient.getQueryData<ProjectWithTasks>(["tasks", projectId])?.issueTypeHierarchy
+      ) {
+        // Single-task reads cannot classify new rows or the children of a
+        // deleted parent. Coalesce these events into one collection read.
+        reconcileBurst();
       } else if (!message.taskId && message.type !== "COMMENT_UPDATED") {
         markBoardCacheChanged(queryClient, projectId);
         void queryClient.invalidateQueries({
@@ -392,20 +417,26 @@ export function createProjectMessageHandler({
                 ["tasks", projectId],
                 (board) =>
                   board
-                    ? (patchBoardTask(board, taskId, {
-                        ...taskFields,
-                        ...(!staleOwnCounts ? { subtaskCounts } : {}),
-                        labels,
-                        externalLinks: externalLinks.map((link) => ({
-                          ...link,
-                          metadata:
-                            link.metadata &&
-                            typeof link.metadata === "object" &&
-                            !Array.isArray(link.metadata)
-                              ? link.metadata
-                              : null,
-                        })),
-                      }) ?? board)
+                    ? (patchBoardTask(
+                        board,
+                        taskId,
+                        task.status === "archived" || task.status === "planned"
+                          ? undefined
+                          : {
+                              ...taskFields,
+                              ...(!staleOwnCounts ? { subtaskCounts } : {}),
+                              labels,
+                              externalLinks: externalLinks.map((link) => ({
+                                ...link,
+                                metadata:
+                                  link.metadata &&
+                                  typeof link.metadata === "object" &&
+                                  !Array.isArray(link.metadata)
+                                    ? link.metadata
+                                    : null,
+                              })),
+                            },
+                      ) ?? board)
                     : board,
               );
               for (const progress of task.parentSubtaskCounts ?? []) {

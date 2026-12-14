@@ -3625,6 +3625,10 @@
 				"archived": "Archived"
 			},
 			"noTasksInSection": "No {{section}} tasks",
+			"archiveSearch": "Search archived tasks",
+			"plannedSearch": "Search planned tasks",
+			"loadError": "Couldn’t load tasks",
+			"pagination": "Page {{current}} of {{total}}",
 			"filters": {
 				"dueThisWeek": "Due this week",
 				"dueNextWeek": "Due next week",
@@ -3876,6 +3880,10 @@
 			"checklistProgress": "Checklist progress",
 			"projectBackground": "Project background",
 			"layout": "Layout",
+			"show": "Show",
+			"tasks": "Tasks only",
+			"epics": "Epics only",
+			"everything": "Everything",
 			"includeSubtasks": "Include Sub Tasks",
 			"useProjectDefault": "Use project default"
 		},

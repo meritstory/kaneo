@@ -3580,6 +3580,10 @@
 				"archived": "Đã lưu trữ"
 			},
 			"noTasksInSection": "Không có công việc {{section}}",
+			"archiveSearch": "Tìm công việc đã lưu trữ",
+			"plannedSearch": "Tìm công việc đã lên kế hoạch",
+			"loadError": "Không thể tải công việc",
+			"pagination": "Trang {{current}} / {{total}}",
 			"filters": {
 				"dueThisWeek": "Đến hạn tuần này",
 				"dueNextWeek": "Đến hạn tuần sau",
@@ -3821,6 +3825,10 @@
 			"checklistProgress": "Tiến độ danh sách kiểm tra",
 			"projectBackground": "Hình nền dự án",
 			"layout": "Bố cục",
+			"show": "Hiển thị",
+			"tasks": "Chỉ nhiệm vụ",
+			"epics": "Chỉ epic",
+			"everything": "Tất cả",
 			"includeSubtasks": "Bao gồm nhiệm vụ phụ",
 			"useProjectDefault": "Dùng thiết lập mặc định của dự án"
 		},

@@ -15,6 +15,7 @@ type TaskDisplayOptionsProps = {
   onSortChange: (sort: SortConfig) => void;
   layout: "cards" | "rows";
   showBackgroundSwitch?: boolean;
+  showSort?: boolean;
 };
 
 export function TaskDisplayOptions({
@@ -23,6 +24,7 @@ export function TaskDisplayOptions({
   onSortChange,
   layout,
   showBackgroundSwitch = false,
+  showSort = true,
 }: TaskDisplayOptionsProps) {
   const { t } = useTranslation();
   const resetDisplayPreferences = useUserPreferencesStore(
@@ -31,9 +33,11 @@ export function TaskDisplayOptions({
 
   return (
     <>
-      <DisplaySection>
-        <SortOrderControl sort={sort} onSortChange={onSortChange} />
-      </DisplaySection>
+      {showSort && (
+        <DisplaySection>
+          <SortOrderControl sort={sort} onSortChange={onSortChange} />
+        </DisplaySection>
+      )}
       <DisplaySection
         title={
           layout === "cards"
@@ -57,7 +61,7 @@ export function TaskDisplayOptions({
           size="xs"
           onClick={() => {
             resetDisplayPreferences();
-            onSortChange(MANUAL_SORT);
+            if (showSort) onSortChange(MANUAL_SORT);
           }}
         >
           {t("common:actions.reset")}

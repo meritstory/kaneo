@@ -12,6 +12,7 @@ type SearchFieldProps = {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  label?: string;
 };
 
 export function SearchField({
@@ -21,6 +22,7 @@ export function SearchField({
   value,
   onChange,
   className,
+  label,
 }: SearchFieldProps) {
   const { t } = useTranslation();
 
@@ -33,8 +35,8 @@ export function SearchField({
         type="search"
         value={value}
         maxLength={256}
-        aria-label={t("tasks:toolbar.search")}
-        placeholder={t("tasks:toolbar.search")}
+        aria-label={label ?? t("tasks:toolbar.search")}
+        placeholder={label ?? t("tasks:toolbar.search")}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         onKeyDown={(event) => {

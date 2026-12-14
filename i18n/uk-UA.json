@@ -3754,6 +3754,10 @@
 				"archived": "Архівовані"
 			},
 			"noTasksInSection": "Немає завдань у розділі «{{section}}»",
+			"archiveSearch": "Пошук архівованих завдань",
+			"plannedSearch": "Пошук запланованих завдань",
+			"loadError": "Не вдалося завантажити завдання",
+			"pagination": "Сторінка {{current}} з {{total}}",
 			"filters": {
 				"dueThisWeek": "Термін цього тижня",
 				"dueNextWeek": "Термін наступного тижня",
@@ -4028,6 +4032,10 @@
 			"checklistProgress": "Прогрес чек-листа",
 			"projectBackground": "Фон проєкту",
 			"layout": "Макет",
+			"show": "Показувати",
+			"tasks": "Лише завдання",
+			"epics": "Лише епіки",
+			"everything": "Усе",
 			"includeSubtasks": "Включати підзавдання",
 			"useProjectDefault": "Використовувати типове налаштування проєкту"
 		},
