@@ -1,4 +1,5 @@
 import { pagingNumber, z } from "../openapi";
+import { archiveFiltersQuery } from "./archive-filters";
 import { MAX_TASK_POSITION } from "./controllers/next-task-position";
 import { taskRecurrenceSchema } from "./recurrence/schema";
 import { TICKET_ID_PATTERN } from "./ticket-id";
@@ -55,6 +56,26 @@ export const listTasksQuery = z.object({
   sortOrder: z.enum(["asc", "desc"]).optional(),
   dueBefore: z.string().optional(),
   dueAfter: z.string().optional(),
+});
+
+export const scopedListTasksQuery = listTasksQuery.extend({
+  scope: z.enum(["board", "planned", "archived"]).optional().openapi({
+    description:
+      "Board excludes planned and archived tasks. Omit scope to include every status.",
+  }),
+  search: z.string().trim().max(512).optional().openapi({
+    description:
+      "Case-insensitive literal title or task key search within the archive.",
+  }),
+  archiveFilters: archiveFiltersQuery.optional(),
+  hierarchyMode: z.enum(["tasks", "epics", "everything"]).optional().openapi({
+    description:
+      "Archive visibility for projects with an Issue type dropdown containing Task and Epic. Overrides includeSubtasks. Defaults to tasks when neither filter is supplied.",
+  }),
+  includeSubtasks: z.enum(["true", "false"]).optional().openapi({
+    description:
+      "Include archived subtasks. Defaults to the project's includeSubtasks setting.",
+  }),
 });
 
 export const bulkUpdateBody = z.object({
@@ -191,6 +212,7 @@ export const descriptionPageQuery = z.object({
 });
 export const descriptionMatchesQuery = z.object({
   query: z.string().trim().min(1).max(256),
+  scope: z.enum(["board", "planned"]).optional(),
   after: z.string().min(1).max(128).optional(),
 });
 

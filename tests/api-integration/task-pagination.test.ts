@@ -10,6 +10,7 @@ import {
   createWorkspaceMember,
 } from "./helpers/fixtures";
 import { readErrorBody } from "./helpers/error-body";
+import { restrictToProjects } from "./helpers/project-access/restrict-to-projects";
 
 beforeEach(resetTestDatabase);
 async function fixture(count = 237, publicProject = false) {
@@ -84,6 +85,240 @@ describe("bounded task pages", () => {
     }
     expect(new Set(ids).size).toBe(237);
     expect(ids.sort()).toEqual(tasks.map((task) => task.id).sort());
+  });
+
+  it("counts and pages only the selected board or planned collection", async () => {
+    const { project, app, tasks } = await fixture();
+    for (const [scope, status] of [
+      ["board", "to-do"],
+      ["planned", "planned"],
+    ]) {
+      const expected = tasks.filter((task) => task.status === status);
+      const result = await app.request(
+        `/api/task/tasks/${project.id}?scope=${scope}&page=2`,
+      );
+      expect(result.status).toBe(200);
+      const { data, pagination } = await result.json();
+      expect(pagination).toMatchObject({
+        total: expected.length,
+        totalPages: 2,
+      });
+      expect(allTasks(data).map((task) => task.id)).toEqual(
+        expected.slice(50).map((task) => task.id),
+      );
+      expect(data.archivedTasks).toEqual([]);
+    }
+  });
+
+  it("orders the archive by last update then ID, and searches beyond page one", async () => {
+    const { project, app, tasks } = await fixture();
+    const archive = tasks.filter((task) => task.status === "archived");
+    const newest = archive.at(-1)!;
+    await db
+      .update(schema.taskTable)
+      .set({ updatedAt: new Date("2100-01-01") })
+      .where(eq(schema.taskTable.id, newest.id));
+    const read = async (query: string) => {
+      const response = await app.request(
+        `/api/task/tasks/${project.id}?scope=archived&${query}`,
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const first = await read("page=1");
+    const last = await read("page=2");
+    expect(first.pagination).toMatchObject({
+      pageSize: 50,
+      total: archive.length,
+    });
+    expect(
+      allTasks(first.data)
+        .concat(allTasks(last.data))
+        .map((task) => task.id),
+    ).toEqual([newest, ...archive.slice(0, -1)].map((task) => task.id));
+    const late = archive[60];
+    for (const search of [
+      late.title.toUpperCase(),
+      `${project.slug.toUpperCase()}-${late.number}`,
+      `#${late.number}`,
+    ]) {
+      const found = await read(new URLSearchParams({ search }).toString());
+      expect(found.pagination.total).toBe(1);
+      expect(allTasks(found.data)[0].id).toBe(late.id);
+    }
+    expect((await read("search=%25")).pagination.total).toBe(0);
+  });
+
+  it("applies archive label groups and exclusions before counting", async () => {
+    const { project, member, app, tasks } = await fixture();
+    const label = {
+      workspaceId: member.workspace.id,
+      name: "Escalated",
+      color: "red",
+    };
+    const [option] = await db
+      .insert(schema.labelTable)
+      .values(label)
+      .returning();
+    await db
+      .insert(schema.labelTable)
+      .values({ ...label, color: "RED", taskId: tasks[235].id });
+    const archiveFilters = JSON.stringify({
+      labels: [option.id],
+      priority: ["low"],
+      negated: ["priority"],
+    });
+    const response = await app.request(
+      `/api/task/tasks/${project.id}?${new URLSearchParams({ scope: "archived", archiveFilters })}`,
+    );
+    expect(response.status).toBe(200);
+    const { data, pagination } = await response.json();
+    expect(pagination.total).toBe(1);
+    expect(data.archivedTasks).toEqual([
+      expect.objectContaining({
+        id: tasks[235].id,
+        labels: [expect.objectContaining({ name: "Escalated" })],
+      }),
+    ]);
+  });
+
+  it("uses the project subtask preference unless the archive request overrides it", async () => {
+    const { project, app, tasks } = await fixture(5);
+    await db
+      .update(schema.projectTable)
+      .set({ includeSubtasks: false })
+      .where(eq(schema.projectTable.id, project.id));
+    await db.insert(schema.taskRelationTable).values({
+      sourceTaskId: tasks[0].id,
+      targetTaskId: tasks[4].id,
+      relationType: "subtask",
+    });
+    const path = `/api/task/tasks/${project.id}?scope=archived`;
+    const hidden = await (await app.request(path)).json();
+    expect(hidden.pagination.total).toBe(1);
+    expect(allTasks(hidden.data).map((task) => task.id)).toEqual([tasks[1].id]);
+    const visible = await (
+      await app.request(`${path}&includeSubtasks=true`)
+    ).json();
+    expect(visible.pagination.total).toBe(2);
+    expect(visible.data.archivedTasks).toContainEqual(
+      expect.objectContaining({ id: tasks[4].id, isSubtask: true }),
+    );
+  });
+
+  it("uses current issue types and direct parents before archive pagination", async () => {
+    const { project, app, tasks } = await fixture(11, true);
+    const [field] = await db.insert(schema.customFieldDefinitionTable).values({
+      projectId: project.id, name: "Issue type", type: "dropdown", options: ["Epic", "Task"],
+    }).returning();
+    await db.insert(schema.customFieldValueTable).values([0, 1].map((i) => ({
+      taskId: tasks[i].id, fieldId: field.id, value: "Epic",
+    })));
+    await db.insert(schema.taskRelationTable).values([
+      [4, 1], [0, 4], [0, 7], [4, 7], [1, 3], [4, 2],
+    ].map(([parent, child]) => ({
+      sourceTaskId: tasks[parent].id, targetTaskId: tasks[child].id, relationType: "subtask",
+    })).concat([{
+      sourceTaskId: tasks[4].id, targetTaskId: tasks[10].id, relationType: "blocks",
+    }]));
+    const read = async (query: string) => {
+      const response = await app.request(`/api/task/tasks/${project.id}?${query}`);
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const archive = "scope=archived";
+    const all = await read(`${archive}&hierarchyMode=everything&includeSubtasks=false`);
+    expect(all.data.issueTypeHierarchy).toBe(true);
+    expect(all.data.archivedTasks.map((t: { issueHierarchy: string }) => t.issueHierarchy))
+      .toEqual(["epic", "task", "subtask", "task"]);
+    for (const mode of ["", "&hierarchyMode=tasks&includeSubtasks=false"]) {
+      const page = await read(`${archive}${mode}&limit=1&page=2`);
+      expect(page.pagination).toMatchObject({ total: 2, totalPages: 2 });
+      expect(page.data.archivedTasks).toMatchObject([{ id: tasks[10].id }]);
+    }
+    const epics = await read(`${archive}&hierarchyMode=epics&includeSubtasks=false`);
+    expect(epics.data.archivedTasks).toMatchObject([{ id: tasks[1].id }]);
+    expect((await read("scope=planned")).data.plannedTasks).toContainEqual(
+      expect.objectContaining({ id: tasks[3].id, issueHierarchy: "task" }),
+    );
+    expect((await read("scope=board&limit=1")).data.columns.flatMap(
+      (c: { tasks: unknown[] }) => c.tasks,
+    )).toMatchObject([{ id: tasks[2].id, issueHierarchy: "subtask" }]);
+    await db.update(schema.customFieldValueTable).set({ value: "Task" })
+      .where(eq(schema.customFieldValueTable.taskId, tasks[0].id));
+    expect((await read(archive)).data.archivedTasks).toMatchObject([{ id: tasks[10].id }]);
+
+    const shared = await (await app.request(`/api/public-project/${project.id}`)).json();
+    expect(shared).not.toHaveProperty("issueTypeHierarchy");
+    for (const t of allTasks(shared)) expect(t).not.toHaveProperty("issueHierarchy");
+    await db.update(schema.customFieldDefinitionTable).set({ type: "multiselect" })
+      .where(eq(schema.customFieldDefinitionTable.id, field.id));
+    const unconfigured = await read(`${archive}&hierarchyMode=epics&includeSubtasks=true`);
+    expect(unconfigured.data.issueTypeHierarchy).toBe(false);
+    expect(unconfigured.pagination.total).toBe(4);
+    for (const t of unconfigured.data.archivedTasks) expect(t).not.toHaveProperty("issueHierarchy");
+  });
+
+  it("classifies cross-project parents only when the viewer can read them", async () => {
+    const { project, member, app, tasks } = await fixture(2);
+    const other = await createProjectFixture({ workspaceId: member.workspace.id });
+    const [parent] = await db.insert(schema.taskTable).values({
+      projectId: other.project.id, title: "Other parent", status: "archived",
+    }).returning();
+    const fields = await db.insert(schema.customFieldDefinitionTable).values(
+      [project, other.project].map((p) => ({
+        projectId: p.id, name: "Issue type", type: "dropdown", options: ["Task", "Epic"],
+      })),
+    ).returning();
+    await db.insert(schema.taskRelationTable).values({
+      sourceTaskId: parent.id, targetTaskId: tasks[1].id, relationType: "subtask",
+    });
+    const read = async () => {
+      const response = await app.request(`/api/task/tasks/${project.id}?scope=archived&hierarchyMode=everything`);
+      expect(response.status).toBe(200);
+      return (await response.json()).data.archivedTasks;
+    };
+    expect(await read()).toMatchObject([{ isSubtask: true, issueHierarchy: "subtask" }]);
+    await db.insert(schema.customFieldValueTable).values({
+      taskId: parent.id, fieldId: fields[1].id, value: "Epic",
+    });
+    expect(await read()).toMatchObject([{ isSubtask: true, issueHierarchy: "task" }]);
+    await restrictToProjects(member.workspace.id, member.user.id, [project.id]);
+    expect(await read()).toMatchObject([{ isSubtask: false, issueHierarchy: "task" }]);
+  });
+
+  it("combines custom fields with negated date ranges without matching undated tasks", async () => {
+    const { project, app, tasks } = await fixture(8);
+    const [field] = await db
+      .insert(schema.customFieldDefinitionTable)
+      .values({ projectId: project.id, name: "Phase", type: "text" })
+      .returning();
+    await db
+      .insert(schema.customFieldValueTable)
+      .values(
+        [1, 4, 7].map((index) => ({
+          taskId: tasks[index].id,
+          fieldId: field.id,
+          value: "review",
+        })),
+      );
+    await db
+      .update(schema.taskTable)
+      .set({ dueDate: new Date("2026-03-07T08:00:00Z") })
+      .where(eq(schema.taskTable.id, tasks[1].id));
+    await db
+      .update(schema.taskTable)
+      .set({ dueDate: new Date("2026-03-08T08:00:00Z") })
+      .where(eq(schema.taskTable.id, tasks[4].id));
+    const filters = {
+      customFields: { [field.id]: ["review"] },
+      dueDate: [{ before: "2026-03-08T08:00:00Z" }],
+      negated: ["dueDate"],
+    };
+    const path = `/api/task/tasks/${project.id}?scope=archived&archiveFilters=${encodeURIComponent(JSON.stringify(filters))}`;
+    const result = await (await app.request(path)).json();
+    expect(result.pagination.total).toBe(1);
+    expect(allTasks(result.data).map((task) => task.id)).toEqual([tasks[4].id]);
   });
 
   it("keeps the selected sort order within regular, archived, and planned buckets", async () => {

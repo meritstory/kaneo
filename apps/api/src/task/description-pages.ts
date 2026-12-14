@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, notInArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { projectTable, taskTable } from "../database/schema";
 import { workspaceIsActive } from "../workspace/archive/active-workspace-sql";
@@ -61,6 +61,7 @@ export async function getDeferredDescriptionMatches(
   projectId: string,
   query: string,
   after?: string,
+  scope?: "board" | "planned",
 ) {
   return boundedTaskRead(async (tx) => {
     const rows = await tx
@@ -69,6 +70,11 @@ export async function getDeferredDescriptionMatches(
       .where(
         and(
           eq(taskTable.projectId, projectId),
+          scope === "board"
+            ? notInArray(taskTable.status, ["archived", "planned"])
+            : scope === "planned"
+              ? eq(taskTable.status, "planned")
+              : undefined,
           descriptionDeferred,
           sql`strpos(lower(${taskTable.description}), lower(${query})) > 0`,
           after ? gt(taskTable.id, after) : undefined,

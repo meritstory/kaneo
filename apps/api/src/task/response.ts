@@ -192,6 +192,21 @@ export const boardSchema = z
   })
   .openapi("BoardResponse");
 
+const privateBoardTask = boardTaskSchema.extend({
+  issueHierarchy: z.enum(["epic", "task", "subtask"]).optional(),
+}).openapi("PrivateBoardTask");
+
+export const privateBoardSchema = boardSchema.extend({
+  data: boardSchema.shape.data.extend({
+    issueTypeHierarchy: z.boolean(),
+    columns: z.array(boardColumnSchema.extend({
+      tasks: z.array(privateBoardTask),
+    }).openapi("PrivateBoardColumn")),
+    archivedTasks: z.array(privateBoardTask),
+    plannedTasks: z.array(privateBoardTask),
+  }).openapi("PrivateBoard"),
+}).openapi("PrivateBoardResponse");
+
 export const bulkResultSchema = z
   .object({ success: z.boolean(), updatedCount: z.number() })
   .openapi("BulkTaskResult");

@@ -74,7 +74,7 @@ import {
 import "./recurrence/subscribe";
 import {
   assignedTasksSchema,
-  boardSchema,
+  privateBoardSchema,
   bulkResultSchema,
   descriptionMatchesSchema,
   descriptionPageSchema,
@@ -99,7 +99,7 @@ import {
   stagedImageUploadBody,
   finalizeStagedImageUploadBody,
   importTasksBody,
-  listTasksQuery,
+  scopedListTasksQuery,
   moveTaskBody,
   patchTaskBody,
   projectIdParam,
@@ -145,14 +145,14 @@ const listTasksRoute = createRoute({
   tags: ["Tasks"],
   summary: "List tasks",
   description:
-    "Get a project's board: its columns, each with the tasks in it, plus the archived and planned buckets. Responses always contain at most 100 tasks (50 by default). Continue through pagination.totalPages for the whole board, and for each task page follow relatedPage through pagination.relatedTotalPages for all labels, links and column metadata. Filters and sorting apply before pagination. Descriptions larger than 64 KiB are omitted with descriptionDeferred=true; read the task detail or description pages for full text.",
+    "List project tasks and their columns. Filter by scope to load the board, planned tasks, or archived tasks. Archive pages are ordered by last update (newest first), then task ID. All filters apply before counts and pagination. Responses contain 50 tasks by default, at most 100. Follow pagination.totalPages for more tasks, and relatedPage through pagination.relatedTotalPages for all labels, links and columns on each task page. Descriptions larger than 64 KiB are omitted with descriptionDeferred=true; read the task detail or description pages for full text.",
   middleware: [
     workspaceAccess.fromProject("projectId"),
     requireWorkspacePermission({ project: ["read"], task: ["read"] }),
   ] as const,
-  request: { params: projectIdParam, query: listTasksQuery },
+  request: { params: projectIdParam, query: scopedListTasksQuery },
   responses: {
-    200: jsonResponse("The project board", boardSchema),
+    200: jsonResponse("The project board", privateBoardSchema),
     503: errorResponse("Task list request timed out"),
     403: errorResponse("No access to the project, or missing read permission"),
     404: errorResponse("Project not found"),
@@ -882,12 +882,13 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
     ),
   )
   .openapi(descriptionMatchesRoute, async (c) => {
-    const { query, after } = c.req.valid("query");
+    const { query, after, scope } = c.req.valid("query");
     return c.json(
       await getDeferredDescriptionMatches(
         c.req.valid("param").projectId,
         query,
         after,
+        scope,
       ),
       200,
     );

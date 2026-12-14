@@ -1188,6 +1188,95 @@
           "labels"
         ]
       },
+      "PrivateBoardResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BoardResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PrivateBoard"
+              }
+            }
+          }
+        ]
+      },
+      "PrivateBoard": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Board"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrivateBoardColumn"
+                }
+              },
+              "archivedTasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrivateBoardTask"
+                }
+              },
+              "plannedTasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrivateBoardTask"
+                }
+              },
+              "issueTypeHierarchy": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "issueTypeHierarchy"
+            ]
+          }
+        ]
+      },
+      "PrivateBoardColumn": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BoardColumn"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrivateBoardTask"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PrivateBoardTask": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BoardTask"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "issueHierarchy": {
+                "type": "string",
+                "enum": [
+                  "epic",
+                  "task",
+                  "subtask"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "BoardResponse": {
         "type": "object",
         "properties": {
@@ -12458,6 +12547,18 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "board",
+                "planned"
+              ]
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "minLength": 1,
               "maxLength": 128
             },
@@ -12630,7 +12731,7 @@
           "Tasks"
         ],
         "summary": "List tasks",
-        "description": "Get a project's board: its columns, each with the tasks in it, plus the archived and planned buckets. Responses always contain at most 100 tasks (50 by default). Continue through pagination.totalPages for the whole board, and for each task page follow relatedPage through pagination.relatedTotalPages for all labels, links and column metadata. Filters and sorting apply before pagination. Descriptions larger than 64 KiB are omitted with descriptionDeferred=true; read the task detail or description pages for full text.",
+        "description": "List project tasks and their columns. Filter by scope to load the board, planned tasks, or archived tasks. Archive pages are ordered by last update (newest first), then task ID. All filters apply before counts and pagination. Responses contain 50 tasks by default, at most 100. Follow pagination.totalPages for more tasks, and relatedPage through pagination.relatedTotalPages for all labels, links and columns on each task page. Descriptions larger than 64 KiB are omitted with descriptionDeferred=true; read the task detail or description pages for full text.",
         "parameters": [
           {
             "schema": {
@@ -12737,6 +12838,71 @@
             "required": false,
             "name": "dueAfter",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "board",
+                "planned",
+                "archived"
+              ],
+              "description": "Board excludes planned and archived tasks. Omit scope to include every status."
+            },
+            "required": false,
+            "description": "Board excludes planned and archived tasks. Omit scope to include every status.",
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "Case-insensitive literal title or task key search within the archive."
+            },
+            "required": false,
+            "description": "Case-insensitive literal title or task key search within the archive.",
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "JSON object of archive filters. priority, assignee, labels and negated are string arrays. customFields maps field IDs to allowed values. startDate and dueDate accept arrays of UTC ranges with inclusive from and exclusive before, or null for missing dates. Values within a filter are alternatives; all active filters must match."
+            },
+            "required": false,
+            "description": "JSON object of archive filters. priority, assignee, labels and negated are string arrays. customFields maps field IDs to allowed values. startDate and dueDate accept arrays of UTC ranges with inclusive from and exclusive before, or null for missing dates. Values within a filter are alternatives; all active filters must match.",
+            "name": "archiveFilters",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tasks",
+                "epics",
+                "everything"
+              ],
+              "description": "Archive visibility for projects with an Issue type dropdown containing Task and Epic. Overrides includeSubtasks. Defaults to tasks when neither filter is supplied."
+            },
+            "required": false,
+            "description": "Archive visibility for projects with an Issue type dropdown containing Task and Epic. Overrides includeSubtasks. Defaults to tasks when neither filter is supplied.",
+            "name": "hierarchyMode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "Include archived subtasks. Defaults to the project's includeSubtasks setting."
+            },
+            "required": false,
+            "description": "Include archived subtasks. Defaults to the project's includeSubtasks setting.",
+            "name": "includeSubtasks",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12745,7 +12911,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoardResponse"
+                  "$ref": "#/components/schemas/PrivateBoardResponse"
                 }
               }
             }

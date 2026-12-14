@@ -5,8 +5,12 @@ import {
   eq,
   getTableColumns,
   gte,
+  ilike,
   inArray,
   lte,
+  not,
+  notInArray,
+  or,
   type SQL,
   type SQLWrapper,
   sql,
@@ -23,6 +27,11 @@ import {
   taskRelationTable,
   userTable,
 } from "../../database/schema";
+import { escapeLikePattern } from "../../search/like-pattern";
+import {
+  archiveFilterConditions,
+  type ArchiveFilters,
+} from "../archive-filters";
 import { boundedTaskRead, type TaskReadDatabase } from "../bounded-read";
 import {
   boardDescription,
@@ -32,10 +41,16 @@ import {
 } from "../description-pages";
 import { taskIsCompleted } from "../task-is-completed";
 import { isSubtask } from "../is-subtask";
+import { issueTypeFieldId, taskHierarchy } from "../issue-hierarchy";
 import { getSubtaskCounts } from "../get-subtask-counts";
 
 export type GetTasksOptions = {
   publicOnly?: boolean;
+  scope?: "board" | "planned" | "archived";
+  search?: string;
+  includeSubtasks?: "true" | "false";
+  hierarchyMode?: "tasks" | "epics" | "everything";
+  archiveFilters?: ArchiveFilters;
   assigneeId?: string;
   dueAfter?: string;
   dueBefore?: string;
@@ -103,6 +118,9 @@ async function getTasksPage(
   const [project] = await db
     .select({
       ...getTableColumns(projectTable),
+      issueField: options.publicOnly
+        ? sql<null>`null`
+        : issueTypeFieldId(projectId),
       revision: options.publicOnly
         ? sql<string>`${projectTable}.xmin::text`
         : sql<string>`'0'`,
@@ -119,7 +137,52 @@ async function getTasksPage(
     });
   }
 
+  const hierarchy = project.issueField
+    ? taskHierarchy(project.issueField, projectId, project.workspaceId, userId)
+    : undefined;
+  const rowIsSubtask = hierarchy?.isSubtask ?? isSubtask;
   const conditions = [eq(taskTable.projectId, projectId)];
+  if (options.scope === "board") {
+    conditions.push(notInArray(taskTable.status, ["archived", "planned"]));
+  } else if (options.scope) {
+    conditions.push(eq(taskTable.status, options.scope));
+  }
+  if (options.scope === "archived") {
+    const mode =
+      options.hierarchyMode ??
+      (options.includeSubtasks === undefined ? "tasks" : undefined);
+    if (hierarchy && mode) {
+      if (mode === "epics") conditions.push(hierarchy.epic);
+      if (mode === "tasks") conditions.push(hierarchy.task);
+    } else if (
+      !(options.includeSubtasks === undefined
+        ? project.includeSubtasks
+        : options.includeSubtasks === "true")
+    )
+      conditions.push(not(rowIsSubtask));
+    if (options.search) {
+      const literal = escapeLikePattern(options.search);
+      conditions.push(
+        or(
+          ilike(taskTable.title, `%${literal}%`),
+          sql`(${project.slug}::text || '-' || ${taskTable.number}::text) ilike ${`${literal}%`}`,
+          sql`('#' || ${taskTable.number}::text) like ${`${literal}%`}`,
+          sql`${taskTable.number}::text like ${`%${literal}%`}`,
+        )!,
+      );
+    }
+    if (options.archiveFilters) {
+      if (!userId) throw new HTTPException(403);
+      conditions.push(
+        ...archiveFilterConditions(
+          db,
+          options.archiveFilters,
+          project.workspaceId,
+          userId,
+        ),
+      );
+    }
+  }
 
   if (options.status) {
     conditions.push(eq(taskTable.status, options.status));
@@ -150,10 +213,10 @@ async function getTasksPage(
   const relatedPageSize = 100;
   const relatedOffset = (relatedPage - 1) * relatedPageSize;
 
-  const orderByClause = buildOrderBy(
-    options.sortBy ?? "position",
-    options.sortOrder ?? "asc",
-  );
+  const orderByClause =
+    options.scope === "archived"
+      ? desc(taskTable.updatedAt)
+      : buildOrderBy(options.sortBy ?? "position", options.sortOrder ?? "asc");
 
   const taskCountQuery = db
     .select({
@@ -180,7 +243,8 @@ async function getTasksPage(
 
   const taskSelection = {
     id: taskTable.id,
-    isSubtask: options.publicOnly ? sql<boolean>`false` : isSubtask,
+    isSubtask: options.publicOnly ? sql<boolean>`false` : rowIsSubtask,
+    ...(options.scope && hierarchy && { issueHierarchy: hierarchy.classification }),
     title: taskTable.title,
     number: taskTable.number,
     description: boardDescription,
@@ -461,6 +525,7 @@ async function getTasksPage(
       descriptionDeferred: project.descriptionDeferred,
       isPublic: project.isPublic,
       includeSubtasks: project.includeSubtasks,
+      issueTypeHierarchy: project.issueField !== null,
       workspaceId: project.workspaceId,
       backgroundVersion: project.backgroundVersion,
       columns,

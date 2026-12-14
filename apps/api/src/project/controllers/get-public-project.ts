@@ -49,5 +49,6 @@ export async function getPublicProject(
     });
   }
 
-  return { ...result.data, pagination: result.pagination };
+  const { issueTypeHierarchy: _privateHierarchy, ...publicData } = result.data;
+  return { ...publicData, pagination: result.pagination };
 }
