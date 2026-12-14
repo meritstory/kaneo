@@ -351,6 +351,7 @@ export default function TaskSubtasks({
                   isSelected={isSelected}
                   isFocused={focusedIndex === index}
                   isCompleted={subtask.task.isCompleted}
+                  columnName={subtask.task.columnName}
                   canEdit={canEdit}
                   selectionRadius={getSelectionRadius(index, isSelected)}
                   assignee={getAssignee(subtask.task.userId)}

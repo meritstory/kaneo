@@ -125,7 +125,7 @@ describe("API integration: subtask counters", () => {
       await relate(parent.id, child.id);
     }
     expect(await countsFor(project.id, parent.id)).toEqual({
-      completed: 1,
+      completed: 2,
       total: 4,
     });
     const relations = await getTaskRelations(
@@ -134,18 +134,20 @@ describe("API integration: subtask counters", () => {
       member.user.id,
     );
     expect(
-      relations.filter((relation) => relation.targetTask?.isCompleted),
-    ).toHaveLength(1);
-    expect(
-      relations.find((relation) => relation.targetTask?.isCompleted)?.targetTask
-        ?.status,
-    ).toBe("shipped");
+      relations
+        .filter((relation) => relation.targetTask?.isCompleted)
+        .map(({ targetTask }) => [targetTask?.status, targetTask?.columnName])
+        .sort(),
+    ).toEqual([
+      ["archived", null],
+      ["shipped", "Shipped"],
+    ]);
     await db
       .update(schema.taskTable)
       .set({ status: "archived" })
       .where(eq(schema.taskTable.id, parent.id));
     expect(await countsFor(project.id, parent.id)).toEqual({
-      completed: 1,
+      completed: 2,
       total: 4,
     });
   });

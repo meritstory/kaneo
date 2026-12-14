@@ -1,13 +1,14 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import db from "../../database";
 import {
+  columnTable,
   projectTable,
   taskRelationTable,
   taskTable,
   userTable,
 } from "../../database/schema";
 import { projectAccessCondition } from "../../project-access/project-access-condition";
-import { taskIsCompleted } from "../../task/task-is-completed";
+import { relatedTaskIsCompleted } from "../../task/task-is-completed";
 
 async function getTaskRelations(
   taskId: string,
@@ -42,6 +43,7 @@ async function getTaskRelations(
       id: string;
       title: string;
       status: string;
+      columnName: string | null;
       isCompleted: boolean;
       priority: string | null;
       number: number | null;
@@ -57,7 +59,8 @@ async function getTaskRelations(
         id: taskTable.id,
         title: taskTable.title,
         status: taskTable.status,
-        isCompleted: taskIsCompleted,
+        columnName: columnTable.name,
+        isCompleted: relatedTaskIsCompleted,
         priority: taskTable.priority,
         number: taskTable.number,
         projectId: taskTable.projectId,
@@ -66,6 +69,13 @@ async function getTaskRelations(
       })
       .from(taskTable)
       .innerJoin(projectTable, eq(taskTable.projectId, projectTable.id))
+      .leftJoin(
+        columnTable,
+        and(
+          eq(columnTable.projectId, taskTable.projectId),
+          eq(columnTable.slug, taskTable.status),
+        ),
+      )
       .leftJoin(userTable, eq(taskTable.userId, userTable.id))
       .where(
         and(

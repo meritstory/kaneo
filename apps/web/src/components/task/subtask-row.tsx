@@ -4,6 +4,7 @@ import TaskCardContextMenuContent from "@/components/kanban-board/task-card-cont
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/cn";
 import { getColumnIcon } from "@/lib/column";
+import { getStatusDisplayLabel } from "@/lib/i18n/domain";
 import { EASE_OUT } from "@/lib/motion";
 import type Task from "@/types/task";
 import { ReferenceAssigneeButton } from "./sections/reference-assignee-button";
@@ -20,6 +21,7 @@ type SubtaskRowProps = {
   isSelected: boolean;
   isFocused: boolean;
   isCompleted: boolean;
+  columnName: string | null;
   canEdit: boolean;
   selectionRadius: string;
   assignee: {
@@ -40,6 +42,7 @@ export default function SubtaskRow({
   isSelected,
   isFocused,
   isCompleted,
+  columnName,
   canEdit,
   selectionRadius,
   assignee,
@@ -49,6 +52,10 @@ export default function SubtaskRow({
 }: SubtaskRowProps) {
   const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
+  const statusLabel = getStatusDisplayLabel(
+    task.status,
+    columnName ?? undefined,
+  );
 
   return (
     <motion.div
@@ -80,6 +87,14 @@ export default function SubtaskRow({
             title={task.title}
             done={isCompleted}
             onOpen={onNavigate}
+            tag={
+              <span
+                title={statusLabel}
+                className="max-w-[30%] truncate text-xs text-muted-foreground"
+              >
+                {statusLabel}
+              </span>
+            }
             assignee={
               <ReferenceAssigneeButton
                 tasks={tasks}

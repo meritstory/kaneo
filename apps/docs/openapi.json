@@ -4194,9 +4194,15 @@
           "status": {
             "type": "string"
           },
+          "columnName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "isCompleted": {
             "type": "boolean",
-            "description": "Whether the task is in a final column of its own project."
+            "description": "Whether the task is archived or in a final column of its own project."
           },
           "priority": {
             "type": [
@@ -4230,6 +4236,7 @@
           "id",
           "title",
           "status",
+          "columnName",
           "isCompleted",
           "priority",
           "number",

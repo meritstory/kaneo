@@ -8,8 +8,10 @@ const relatedTaskSchema = z
     id: z.string(),
     title: z.string(),
     status: z.string(),
+    columnName: z.string().nullable(),
     isCompleted: z.boolean().openapi({
-      description: "Whether the task is in a final column of its own project.",
+      description:
+        "Whether the task is archived or in a final column of its own project.",
     }),
     priority: z.string().nullable(),
     number: z.number().nullable(),
