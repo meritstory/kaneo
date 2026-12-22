@@ -20,7 +20,7 @@
 	},
 	"dependencies": {
 		"@kaneo/plugin-sdk": "workspace:*",
-		"semver": "^7.8.5"
+		"semver": "^7.8.6"
 	},
 	"devDependencies": {
 		"@kaneo/typescript-config": "workspace:*",
