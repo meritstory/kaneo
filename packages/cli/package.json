@@ -54,7 +54,7 @@
 		"effect": "4.0.7",
 		"jpeg-js": "0.4.4",
 		"pngjs": "7.0.0",
-		"semver": "^7.8.5",
+		"semver": "^7.8.6",
 		"tsx": "^4.23.15",
 		"typescript": "^7.0.2",
 		"vite-plus": "catalog:"
