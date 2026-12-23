@@ -86,7 +86,7 @@
 		"@types/node": "^26.6.2",
 		"@types/react": "^19.3.0",
 		"effect": "4.0.7",
-		"hono": "^4.13.9",
+		"hono": "^4.13.26",
 		"react": "^19.3.0",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",

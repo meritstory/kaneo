@@ -16,7 +16,7 @@
 		"@kaneo/typescript-config": "workspace:*",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
-		"hono": "^4.13.14",
+		"hono": "^4.13.26",
 		"react": "^19.3.1",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",
