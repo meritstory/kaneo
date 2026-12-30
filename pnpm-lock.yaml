@@ -9057,6 +9057,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -11222,8 +11223,8 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  ua-parser-js@1.0.41:
-    resolution: {integrity: sha512-LbBDqdIC5s8iROCUjMbW1f5dJQTEFB1+KO9ogbvlb3nm9n4YHa5p4KTvFPWvh2Hs8gZMBuiB1/8+pdfe/tDPug==}
+  ua-parser-js@1.0.42:
+    resolution: {integrity: sha512-aJEnHmvqbgJ9BB5LNNApWxdALWqKVLqCJI5hYeDTO63gGhcHbS9dPcn77WoaFE6vkXTX/5P21yuM/G39p3r4Pg==}
     hasBin: true
 
   uc.micro@3.0.0:
@@ -18957,7 +18958,7 @@ snapshots:
       object-assign: 4.1.1
       promise: 7.3.1
       setimmediate: 1.0.5
-      ua-parser-js: 1.0.41
+      ua-parser-js: 1.0.42
     transitivePeerDependencies:
       - encoding
 
@@ -22668,7 +22669,7 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
 
-  ua-parser-js@1.0.41: {}
+  ua-parser-js@1.0.42: {}
 
   uc.micro@3.0.0: {}
 
